@@ -1,3 +1,4 @@
+import { groupAging, senderLabel } from "@/lib/aging";
 import { formatWhen, oneLine, senderName } from "@/lib/format";
 import { loadDashboard } from "./dashboard";
 import { generateText } from "./gemini";
@@ -29,7 +30,12 @@ export async function answerQuestion(user: UserRecord, question: string): Promis
     connected: user.googleConnected,
     lastSynced: when(user.lastSyncedAt),
     scope:
-      "Email from the last 7 days (the newest 40 messages), judged from sender, subject and a short preview only. Nothing older, and nothing from inside long message bodies.",
+      "Email from the last 3 months (up to 90 of the newest messages plus up to 60 unread ones), judged from sender, subject and a short preview only. Nothing older, and nothing from inside long message bodies.",
+    unreadAboutToBeAWeekOld: groupAging(data.watched, new Date(), user.timezone).upcoming.map((e) => ({
+      from: senderLabel(e.email.from),
+      subject: e.email.subject,
+      status: e.state.label,
+    })),
     buckets: data.buckets.map((b) => ({
       bucket: b.bucket,
       count: b.count,

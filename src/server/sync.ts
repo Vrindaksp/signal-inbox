@@ -7,6 +7,7 @@ import { saveDigests } from "./repo/digests";
 import { insertDetected } from "./repo/items";
 import { markSynced, type UserRecord } from "./repo/profiles";
 import { listRules } from "./repo/rules";
+import { saveWatched } from "./repo/watched";
 import { triageMessages } from "./triage";
 
 export interface SyncResult {
@@ -17,7 +18,7 @@ export interface SyncResult {
   tokens: number | null;
 }
 
-/** Pull recent Gmail, triage it with Gemini, and store counts, digests, senders and deadlines. */
+/** Pull three months of Gmail, triage it with Gemini, and store counts, digests, senders, deadlines and the unread mail to watch. */
 export async function syncInbox(user: UserRecord): Promise<SyncResult> {
   if (!user.googleRefreshTokenEnc) {
     throw new HttpError(400, "Connect Gmail & Calendar first.", "not_connected");
@@ -26,14 +27,15 @@ export async function syncInbox(user: UserRecord): Promise<SyncResult> {
   await assertSyncAllowed(user);
   const accessToken = await getAccessToken(decrypt(user.googleRefreshTokenEnc));
   const [messages, rules] = await Promise.all([
-    listRecentMessages(accessToken, { maxResults: 40, days: 7 }),
+    listRecentMessages(accessToken),
     listRules(user.id),
   ]);
-  const { digests, deadlines, dropped, tokens } = await triageMessages(user, messages, rules);
+  const { digests, deadlines, dropped, tokens, watch } = await triageMessages(user, messages, rules);
 
   await Promise.all([
     saveDigests(user.id, digests),
     insertDetected(user.id, deadlines),
+    saveWatched(user.id, watch),
     markSynced(user.id, { scanned: messages.length, tokens }),
     logActivity({
       kind: "sync",

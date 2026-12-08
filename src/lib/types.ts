@@ -100,6 +100,18 @@ export interface Note {
   createdAt: string;
 }
 
+/** An unread Priority, My Team or HR email being watched so the person is reminded before it is a week old. */
+export interface WatchedEmail {
+  /** The Gmail message id. */
+  id: string;
+  subject: string;
+  /** The From header as sent, for example "Dana Lee <dana@client-corp.test>". */
+  from: string;
+  bucket: "priority" | "team" | "hr";
+  /** When Gmail received it. */
+  receivedAt: string;
+}
+
 export interface DashboardData {
   profile: Profile;
   buckets: BucketDigest[];
@@ -110,6 +122,8 @@ export interface DashboardData {
   reminders: Reminder[];
   notes: Note[];
   senderRules: SenderRule[];
+  /** Unread Priority, My Team and HR mail, oldest first, with whatever the person has not hidden. */
+  watched: WatchedEmail[];
 }
 
 export type VoiceIntent =

@@ -12,6 +12,7 @@ import type { BucketId, VoiceCommandResult } from "@/lib/types";
 import { useDashboard } from "@/hooks/useDashboard";
 import { useShortcuts } from "@/hooks/useShortcuts";
 import { useSpeech } from "@/hooks/useSpeech";
+import { AgingCard } from "./AgingCard";
 import { BucketDigestCard } from "./BucketDigestCard";
 import { CalendarView } from "./CalendarView";
 import { DeadlinesCard } from "./DeadlinesCard";
@@ -347,6 +348,14 @@ export function Dashboard() {
           onSync={() => void sync()}
           onRule={(sender, target) => void dash.setSenderRule(sender, target)}
         />
+        {profile.googleConnected && (
+          <AgingCard
+            watched={data.watched}
+            profile={profile}
+            onToDo={(title) => void dash.addTodo(title)}
+            onHide={(id) => void dash.hideWatched(id)}
+          />
+        )}
         <InboxMix
           buckets={data.buckets}
           active={activeBucket}

@@ -121,3 +121,19 @@ CREATE TABLE IF NOT EXISTS activity_log (
 );
 CREATE INDEX IF NOT EXISTS activity_log_at_idx   ON activity_log (at DESC);
 CREATE INDEX IF NOT EXISTS activity_log_user_idx ON activity_log (user_id, kind, at DESC);
+
+-- ── Layer four: mail that is about to be a week old ──────────────────────
+
+-- Unread Priority, My Team and HR emails from the last sync, kept (subject and sender only, never
+-- the preview or body) so the app can warn before each one turns 7 days old. Replaced on every sync.
+CREATE TABLE IF NOT EXISTS watched_emails (
+  user_id     uuid        NOT NULL REFERENCES user_profiles(id) ON DELETE CASCADE,
+  email_id    text        NOT NULL,                              -- Gmail message id
+  subject     text        NOT NULL DEFAULT '',
+  sender      text        NOT NULL DEFAULT '',                   -- the From header
+  bucket      text        NOT NULL CHECK (bucket IN ('priority', 'team', 'hr')),
+  received_at timestamptz NOT NULL,
+  hidden      boolean     NOT NULL DEFAULT false,                -- "stop reminding me about this one"
+  PRIMARY KEY (user_id, email_id)
+);
+CREATE INDEX IF NOT EXISTS watched_emails_user_idx ON watched_emails (user_id, received_at);

@@ -114,6 +114,8 @@ interface GmailApiMessage {
   id: string;
   labelIds?: string[];
   snippet?: string;
+  /** When Gmail received the message, in milliseconds since 1970, as a string. */
+  internalDate?: string;
   payload?: { headers?: { name: string; value: string }[] };
 }
 
@@ -152,36 +154,55 @@ function toMessage(m: GmailApiMessage): GmailMessage {
   const header = (name: string) =>
     m.payload?.headers?.find((h) => h.name.toLowerCase() === name.toLowerCase())?.value ?? "";
   const labels = m.labelIds ?? [];
+  // Gmail's own receive time is the honest age of a message; the Date header is only what the sender claimed.
+  const arrived = m.internalDate ? new Date(Number(m.internalDate)) : null;
   const sent = new Date(header("Date"));
+  const when = arrived && !Number.isNaN(arrived.getTime()) ? arrived : sent;
   return {
     id: m.id,
     from: header("From").slice(0, 160),
     subject: header("Subject").slice(0, 200) || "(no subject)",
     snippet: decodeEntities(m.snippet ?? "").slice(0, 280),
-    date: Number.isNaN(sent.getTime()) ? null : sent.toISOString(),
+    date: Number.isNaN(when.getTime()) ? null : when.toISOString(),
     labels,
     unread: labels.includes("UNREAD"),
   };
 }
 
+/** How far back a sync looks, and how many messages it reads. One Gemini call triages them all. */
+export const MAIL_WINDOW_DAYS = 90;
+/** The newest inbox and spam messages in the window. */
+export const MAIL_NEWEST = 90;
+/** Plus unread inbox mail from anywhere in the window, so an old unread email is never crowded out by newer ones. */
+export const MAIL_UNREAD = 60;
+
+async function listIds(accessToken: string, params: Record<string, string>): Promise<string[]> {
+  const list = await googleGet<{ messages?: { id: string }[] }>(
+    `${GMAIL_API}/messages?${new URLSearchParams(params)}`,
+    accessToken,
+  );
+  return (list.messages ?? []).map((m) => m.id);
+}
+
 /**
- * Recent inbox + spam messages, metadata only (headers and Gmail's snippet).
- * Full message bodies are never fetched.
+ * Recent mail, metadata only (headers and Gmail's snippet): the newest inbox and spam messages
+ * from the last `days` days, plus unread inbox messages from the same window. Full message
+ * bodies are never fetched.
  */
 export async function listRecentMessages(
   accessToken: string,
-  opts: { maxResults?: number; days?: number } = {},
+  opts: { days?: number; newest?: number; unread?: number } = {},
 ): Promise<GmailMessage[]> {
-  const { maxResults = 40, days = 7 } = opts;
-  const list = await googleGet<{ messages?: { id: string }[] }>(
-    `${GMAIL_API}/messages?${new URLSearchParams({
+  const { days = MAIL_WINDOW_DAYS, newest = MAIL_NEWEST, unread = MAIL_UNREAD } = opts;
+  const [newestIds, unreadIds] = await Promise.all([
+    listIds(accessToken, {
       q: `newer_than:${days}d (in:inbox OR in:spam)`,
-      maxResults: String(maxResults),
+      maxResults: String(newest),
       includeSpamTrash: "true",
-    })}`,
-    accessToken,
-  );
-  const ids = (list.messages ?? []).map((m) => m.id);
+    }),
+    listIds(accessToken, { q: `newer_than:${days}d in:inbox is:unread`, maxResults: String(unread) }),
+  ]);
+  const ids = [...new Set([...newestIds, ...unreadIds])];
 
   const messages: GmailMessage[] = [];
   for (let i = 0; i < ids.length; i += 10) {

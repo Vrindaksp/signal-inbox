@@ -99,10 +99,10 @@ export function HowItWorks({ open, onClose, profile }: { open: boolean; onClose:
           <Section icon={<ShieldCheck size={15} />} title="What leaves your computer">
             <List
               items={[
-                "To Google Gemini: sender, subject, date and the preview of up to 40 emails per sync. Never full message bodies, never attachments.",
+                "To Google Gemini: sender, subject, date and the preview of up to 150 emails per sync (the newest 90 from the last 3 months plus up to 60 unread ones). Never full message bodies, never attachments.",
                 "Gmail access is read-only. Signal Inbox cannot send, delete or label your mail.",
                 "Email templates stay on your screen. What you type into one is not saved or sent anywhere; Gmail or your mail app only opens a draft when you click.",
-                "Saved in the database: the digests, each deadline with its quote, your to-dos, reminders and notes, and sender names with counts. The email previews are not stored.",
+                "Saved in the database: the digests, each deadline with its quote, your to-dos, reminders and notes, sender names with counts, and the subject and sender of unread Priority, My Team and HR emails so you can be warned before they are a week old. The email previews are not stored.",
               ]}
             />
           </Section>
@@ -110,7 +110,7 @@ export function HowItWorks({ open, onClose, profile }: { open: boolean; onClose:
           <Section icon={<TriangleAlert size={15} />} title="What it can miss">
             <List
               items={[
-                "Only the newest 40 emails from the last 7 days (inbox and spam) are looked at.",
+                "Only the newest 90 emails from the last 3 months (inbox and spam), plus up to 60 unread ones from the same window, are looked at. A very busy inbox can reach back less than 3 months.",
                 "It reads the preview, not the whole email, so a date buried deep in a long message can be missed.",
                 "Gemini can file something in the wrong bucket. Click a sender chip under the digest to correct it for good.",
               ]}

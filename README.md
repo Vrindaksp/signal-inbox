@@ -1,7 +1,7 @@
 # Signal Inbox
 
 An email dashboard that shows signal instead of a raw inbox. Gemini triages your last
-7 days of mail into buckets (Priority, My Team, HR, Unread, Newsletter, Social,
+3 months of mail into buckets (Priority, My Team, HR, Unread, Newsletter, Social,
 Promotional, Spam), writes a one-line digest for each, and pulls out work deadlines you
 can move to a to-do list or your calendar in one click. A voice bar reads a briefing
 aloud and takes spoken or typed commands, and answers questions about your dashboard
@@ -16,6 +16,13 @@ override the model.
 - **Triage:** eight buckets with live counts and a one-line digest each. Click a sender
   chip under the digest to file that sender somewhere else for good (Gmail's own Spam label
   still wins).
+- **Week-old reminders:** unread Priority, My Team and HR emails are watched. From their 5th day
+  the "Turning a week old" card says "7 days old in 2 days", then "tomorrow", then "today" in red,
+  and keeps a collapsed list of ones already past a week. Each row opens the email in Gmail, adds a
+  to-do ("Follow up on: ..."), or hides it. The briefing and the digest email mention them too, and
+  Ask can answer "what is about to be a week old?". Days are calendar days in your time zone, worked
+  out from when Gmail received the email, so "tomorrow" stays right between syncs. Reading the
+  email in Gmail (or hiding it here) ends the reminder after the next sync.
 - **Deadlines with proof:** each detected deadline says why it needs you and has a
   "Show source" quote copied from the email. A deadline whose quote is not in the email is
   dropped, and the sync tells you how many.
@@ -143,7 +150,8 @@ duration below that.
 | --- | --- | --- |
 | Sessions | `src/server/session.ts` | No password login. An HMAC-signed `si_session` cookie holds a profile id. Signing in with Google links to a profile by verified email, so the same profile is restored on another device. |
 | OAuth | `src/server/google.ts`, `src/app/api/auth/google/**` | Plain REST. `access_type=offline` + `prompt=consent` to get a refresh token. A single-use `si_oauth_state` cookie guards against CSRF. |
-| Gmail sync | `src/server/sync.ts`, `triage.ts` | Fetches **metadata only** (sender, subject, snippet, labels) for the newest 40 messages from `newer_than:7d` (inbox and spam), then makes **one** Gemini call. Counts are computed server-side from the per-email classification. Order of authority: Gmail's SPAM label, then your sender rule, then Gemini, then a label fallback. The browser's timezone is sent with each sync so deadline times resolve in the right zone. |
+| Gmail sync | `src/server/sync.ts`, `triage.ts` | Fetches **metadata only** (sender, subject, snippet, labels) for the newest 90 inbox and spam messages from `newer_than:90d`, plus up to 60 unread inbox messages from the same window (so an old unread email is not crowded out by newer ones), then makes **one** Gemini call. The limits are `MAIL_WINDOW_DAYS`, `MAIL_NEWEST` and `MAIL_UNREAD` in `src/server/google.ts`. Relative dates in an email ("by Friday") are resolved from that email's own date, and a deadline that lapsed more than a week ago (or an undated ask in an email over two weeks old) is dropped. Counts are computed server-side from the per-email classification. Order of authority: Gmail's SPAM label, then your sender rule, then Gemini, then a label fallback. The browser's timezone is sent with each sync so deadline times resolve in the right zone. |
+| Week-old reminders | `src/lib/aging.ts`, `src/server/repo/watched.ts`, `src/components/AgingCard.tsx` | After triage, unread mail filed in Priority, My Team or HR is saved to `watched_emails` (subject, sender, Gmail's receive time; at most 80, oldest first) and the table is replaced on every sync. `aging.ts` is pure: `ageInDays` counts calendar days in the person's time zone, and `agingState` returns "soon" (5th and 6th day), "today" (7th) or "over". `HEADS_UP_DAYS` and `WATCH_BUCKETS` change how early it warns and which buckets count. |
 | Evidence | `src/server/evidence.ts` | Gemini must quote the phrase that justifies a deadline. Code checks the quote appears in the email's subject or preview and drops the deadline if not. If an email gives a date but no time of day, code sets 17:00 local. |
 | Deadlines | `src/server/repo/items.ts` | Per scanned email: if you already acted on it, nothing new is stored; otherwise new deadlines update the undecided ones in place (ids and the "on calendar" flag survive), because Gemini rewords titles between syncs. |
 | Sender rules | `src/server/repo/rules.ts`, `src/app/api/sender-rules` | "Always file this sender in X", applied by code after Gemini triages. Saving one re-runs the sync. |
@@ -158,7 +166,7 @@ duration below that.
 | Fonts | `src/app/layout.tsx` | Nunito Sans for text and DM Sans for headings and numerals, self-hosted through `@fontsource-variable` (no network call at build or run time). They are the closest open match to the reference picture's lettering, which is not a published typeface. |
 
 Database tables: `user_profiles`, `category_digests`, `action_items`, `calendar_reminders`,
-`quick_notes`, `sender_rules`, `org_settings`, `activity_log`. `npm run db:migrate` is safe to
+`quick_notes`, `sender_rules`, `org_settings`, `activity_log`, `watched_emails`. `npm run db:migrate` is safe to
 re-run on an existing database; it adds the newer columns and tables without touching your data.
 
 ## Privacy
@@ -172,8 +180,10 @@ re-run on an existing database; it adds the newer columns and tables without tou
 - The activity log (shown only to admins) holds counts and addresses: who connected, when each
   sync ran, how many emails it looked at and how many Gemini tokens it used, and what each admin
   did. It never holds email content. Removing a person deletes their sync and sign-in rows.
+- Unread Priority, My Team and HR emails are kept by subject and sender (never the preview or
+  body) so they can be flagged before they are a week old. The list is replaced on every sync.
 - Questions you ask are answered from a snapshot of the dashboard (digests, deadlines, to-dos,
-  reminders, notes), not from your mail.
+  reminders, notes, and the list of unread mail about to be a week old), not from your mail.
 - The Gmail refresh token is encrypted at rest (AES-256-GCM).
 
 ## Notes
@@ -182,8 +192,9 @@ re-run on an existing database; it adds the newer columns and tables without tou
   Application Control on the machine this was built on. You can try upgrading to 16 on
   your own machine.
 - **TypeScript is pinned to 5.x** for the same compatibility reason.
-- Only the newest 40 emails from the last 7 days are triaged, from sender, subject and a
-  short preview. A date buried deep in a long message can be missed, and Gemini can file
+- Only the newest 90 emails from the last 3 months, plus up to 60 unread ones from the same
+  window, are triaged, from sender, subject and a short preview. A very busy inbox can reach back
+  less than 3 months, and an unread email that is not in the inbox (archived) is not watched. A date buried deep in a long message can be missed, and Gemini can file
   something in the wrong bucket (that is what sender chips are for).
 - Gmail, Google sign-in, Resend and Neon were exercised against local stand-ins (105 API
   checks). Gemini was exercised for real. Do a first run with your own Google account before

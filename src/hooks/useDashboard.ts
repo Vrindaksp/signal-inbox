@@ -232,6 +232,15 @@ export function useDashboard(notify: Notify) {
     [attempt, update],
   );
 
+  const hideWatched = useCallback(
+    (id: string) =>
+      attempt(async () => {
+        await api(`/api/watched/${encodeURIComponent(id)}`, { method: "DELETE" });
+        update((d) => ({ ...d, watched: d.watched.filter((e) => e.id !== id) }));
+      }),
+    [attempt, update],
+  );
+
   const sendDigest = useCallback(async () => {
     setDigestSending(true);
     await attempt(async () => {
@@ -274,6 +283,7 @@ export function useDashboard(notify: Notify) {
     deleteReminder,
     addNote,
     deleteNote,
+    hideWatched,
     setSenderRule,
     applyVoiceResult,
   };

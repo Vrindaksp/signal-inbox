@@ -5,7 +5,7 @@ import { getUserById, updateProfile } from "@/server/repo/profiles";
 import { requireUser } from "@/server/session";
 import { syncInbox } from "@/server/sync";
 
-// Triaging 40 emails with Gemini can take a while.
+// Reading up to 150 emails from Gmail and triaging them with Gemini can take a while.
 export const maxDuration = 60;
 
 export const POST = handle(async (req: Request) => {

@@ -1,4 +1,5 @@
 import { Resend } from "resend";
+import { groupAging, senderLabel } from "@/lib/aging";
 import { formatWhen } from "@/lib/format";
 import { BUCKET_LABELS, type DashboardData } from "@/lib/types";
 import { loadDashboard } from "./dashboard";
@@ -35,6 +36,13 @@ function render(user: UserRecord, data: DashboardData) {
     ? openTodos.map((t) => row(t.title, t.dueAt ? `Due ${formatWhen(t.dueAt, tz)}` : "")).join("")
     : row("Nothing open", "");
 
+  const aging = groupAging(data.watched, new Date(), tz);
+  const ageing = [...aging.upcoming, ...aging.over].slice(0, 8);
+  const ageingMeta = (e: (typeof ageing)[number]) => `${senderLabel(e.email.from)} · ${e.state.label}`;
+  const ageingRows = ageing.length
+    ? ageing.map((e) => row(e.email.subject, ageingMeta(e))).join("")
+    : row("Nothing close to a week old", "");
+
   const priority = data.buckets.find((b) => b.bucket === "priority")?.count ?? 0;
   const subject = `Signal Inbox: ${priority} priority, ${data.deadlines.length} deadline${data.deadlines.length === 1 ? "" : "s"}`;
 
@@ -43,6 +51,7 @@ function render(user: UserRecord, data: DashboardData) {
   <div style="background:#f8f7f3;border:1px solid #e1ded6;border-radius:16px;padding:24px 26px">
     <div style="font-size:20px;font-weight:700;color:#1f2a2e">Your Signal Inbox digest${user.name ? `, ${esc(user.name)}` : ""}</div>
     ${heading("Buckets")}<table width="100%" cellspacing="0" cellpadding="0">${bucketRows}</table>
+    ${heading("Unread and turning a week old")}<table width="100%" cellspacing="0" cellpadding="0">${ageingRows}</table>
     ${heading("Detected deadlines")}<table width="100%" cellspacing="0" cellpadding="0">${deadlineRows}</table>
     ${heading("To-do")}<table width="100%" cellspacing="0" cellpadding="0">${todoRows}</table>
   </div>
@@ -53,6 +62,9 @@ function render(user: UserRecord, data: DashboardData) {
     "",
     "BUCKETS",
     ...(buckets.length ? buckets.map((b) => `- ${BUCKET_LABELS[b.bucket]} (${b.count}): ${b.digest}`) : ["- Nothing new"]),
+    "",
+    "UNREAD AND TURNING A WEEK OLD",
+    ...(ageing.length ? ageing.map((e) => `- ${e.email.subject} (${ageingMeta(e)})`) : ["- Nothing close to a week old"]),
     "",
     "DETECTED DEADLINES",
     ...(data.deadlines.length ? data.deadlines.map((d) => `- ${d.title} (due ${due(d.dueAt, d.dueText)})`) : ["- None"]),
