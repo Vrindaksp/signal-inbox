@@ -1,9 +1,11 @@
 "use client";
 
 import { Check, ListChecks, Plus, Trash2 } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
+import { useTextInsert } from "@/hooks/useTextInsert";
 import { formatWhen } from "@/lib/format";
 import type { ActionItem } from "@/lib/types";
+import { EmojiPicker } from "./EmojiPicker";
 import { CardHeader, EmptyHint } from "./ui";
 
 export function TodoCard({
@@ -18,6 +20,8 @@ export function TodoCard({
   onDelete: (id: string) => void;
 }) {
   const [title, setTitle] = useState("");
+  const field = useRef<HTMLInputElement>(null);
+  const insert = useTextInsert(field, title, setTitle, 200);
   const openCount = todos.filter((t) => t.status === "todo").length;
 
   const submit = (e: FormEvent) => {
@@ -34,6 +38,7 @@ export function TodoCard({
 
       <form onSubmit={submit} className="flex gap-2">
         <input
+          ref={field}
           value={title}
           onChange={(e) => setTitle(e.target.value)}
           placeholder="Add a task"
@@ -41,6 +46,7 @@ export function TodoCard({
           maxLength={200}
           className="field"
         />
+        <EmojiPicker onInsert={insert} getField={() => field.current} label="Add an emoji or sticker to the task" className="btn btn-quiet btn-icon shrink-0" />
         <button type="submit" className="btn btn-icon shrink-0" disabled={!title.trim()} aria-label="Add task">
           <Plus size={17} aria-hidden />
         </button>

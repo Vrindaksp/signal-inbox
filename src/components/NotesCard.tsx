@@ -1,9 +1,11 @@
 "use client";
 
 import { StickyNote, Trash2 } from "lucide-react";
-import { useState, type FormEvent, type KeyboardEvent } from "react";
+import { useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import { useTextInsert } from "@/hooks/useTextInsert";
 import { formatRelative } from "@/lib/format";
 import type { Note } from "@/lib/types";
+import { EmojiPicker } from "./EmojiPicker";
 import { CardHeader, EmptyHint } from "./ui";
 
 export function NotesCard({
@@ -16,6 +18,8 @@ export function NotesCard({
   onDelete: (id: string) => void;
 }) {
   const [content, setContent] = useState("");
+  const field = useRef<HTMLTextAreaElement>(null);
+  const insert = useTextInsert(field, content, setContent, 2000);
 
   const save = () => {
     const next = content.trim();
@@ -43,6 +47,7 @@ export function NotesCard({
 
       <form onSubmit={submit} className="flex flex-col gap-2">
         <textarea
+          ref={field}
           value={content}
           onChange={(e) => setContent(e.target.value)}
           onKeyDown={onKeyDown}
@@ -52,9 +57,12 @@ export function NotesCard({
           maxLength={2000}
           className="field resize-none"
         />
-        <button type="submit" className="btn self-end" disabled={!content.trim()}>
-          Save note
-        </button>
+        <div className="flex items-center justify-between gap-2">
+          <EmojiPicker onInsert={insert} getField={() => field.current} label="Add an emoji or sticker to the note" />
+          <button type="submit" className="btn" disabled={!content.trim()}>
+            Save note
+          </button>
+        </div>
       </form>
 
       {notes.length === 0 ? (

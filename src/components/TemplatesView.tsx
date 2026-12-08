@@ -19,6 +19,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { spliceAtSelection } from "@/lib/emoji";
 import { hueClass } from "@/lib/hues";
 import {
   CATEGORIES,
@@ -35,6 +36,7 @@ import {
 } from "@/lib/templates";
 import type { Profile } from "@/lib/types";
 import { useDialog } from "@/hooks/useDialog";
+import { EmojiPicker } from "./EmojiPicker";
 
 const CATEGORY_ICONS: Record<CategoryId, LucideIcon> = {
   everyday: MessageCircle,
@@ -322,6 +324,19 @@ function TemplateEditor({ template, profile, notify }: { template: EmailTemplate
   const [fields, setFields] = useState<Record<string, string>>({});
   const [me, setMe] = useState({ name: profile.name.trim(), role: profile.role.trim() });
   const [toEmail, setToEmail] = useState("");
+  // The blank the emoji button writes into: whichever one was used last, the first one to start.
+  const [activeKey, setActiveKey] = useState(template.fields[0].key);
+  const activeField = template.fields.find((f) => f.key === activeKey) ?? template.fields[0];
+
+  const insertIntoBlank = (text: string): boolean => {
+    const el = document.getElementById(`${uid}-${activeField.key}`) as HTMLInputElement | HTMLTextAreaElement | null;
+    const current = fields[activeField.key] ?? "";
+    const result = spliceAtSelection(current, el?.selectionStart ?? null, el?.selectionEnd ?? null, text, activeField.multiline ? 1000 : 300);
+    if (!result) return false;
+    setFields((prev) => ({ ...prev, [activeField.key]: result.value }));
+    requestAnimationFrame(() => el?.setSelectionRange(result.caret, result.caret));
+    return true;
+  };
 
   // The cursor starts in the first blank.
   useEffect(() => {
@@ -359,8 +374,19 @@ function TemplateEditor({ template, profile, notify }: { template: EmailTemplate
         aria-label={`Fill in ${template.title}`}
         className="inset shrink-0 p-4 lg:w-[22rem] lg:overflow-y-auto"
       >
-        <h3 className="text-base font-semibold">{template.title}</h3>
+        <div className="flex items-start justify-between gap-2">
+          <h3 className="text-base font-semibold">{template.title}</h3>
+          <EmojiPicker
+            onInsert={insertIntoBlank}
+            getField={() => document.getElementById(`${uid}-${activeField.key}`)}
+            label={`Add an emoji or sticker to ${activeField.label}`}
+            className="btn btn-quiet btn-icon -mt-1 shrink-0"
+          />
+        </div>
         <p className="mt-0.5 text-xs text-muted">{template.blurb}</p>
+        <p className="mt-1.5 text-xs text-muted">
+          Emoji and stickers go into: <span className="font-semibold text-ink">{activeField.label}</span>
+        </p>
 
         <div className="mt-4 flex flex-col gap-3.5">
           {template.fields.map((field) => {
@@ -370,6 +396,7 @@ function TemplateEditor({ template, profile, notify }: { template: EmailTemplate
               value: fields[field.key] ?? "",
               placeholder: field.placeholder,
               onChange: (e: { target: { value: string } }) => setFields((prev) => ({ ...prev, [field.key]: e.target.value })),
+              onFocus: () => setActiveKey(field.key),
               className: "field",
             };
             return (

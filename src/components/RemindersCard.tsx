@@ -1,9 +1,11 @@
 "use client";
 
 import { BellRing, CalendarCheck, CalendarDays, Plus, Trash2, X } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
+import { useTextInsert } from "@/hooks/useTextInsert";
 import { formatWhen } from "@/lib/format";
 import type { Reminder } from "@/lib/types";
+import { EmojiPicker } from "./EmojiPicker";
 import { CardHeader, EmptyHint } from "./ui";
 
 /** Value for <input type="datetime-local">: the next whole hour, in local time. */
@@ -28,6 +30,8 @@ export function RemindersCard({
   const [adding, setAdding] = useState(false);
   const [title, setTitle] = useState("");
   const [when, setWhen] = useState(defaultWhen);
+  const field = useRef<HTMLInputElement>(null);
+  const insert = useTextInsert(field, title, setTitle, 200);
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -75,15 +79,19 @@ export function RemindersCard({
 
       {adding && (
         <form onSubmit={submit} className="inset mb-3 flex flex-col gap-2 p-2.5">
-          <input
-            autoFocus
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            placeholder="Remind me to…"
-            aria-label="Reminder text"
-            maxLength={200}
-            className="field"
-          />
+          <div className="flex gap-2">
+            <input
+              ref={field}
+              autoFocus
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder="Remind me to…"
+              aria-label="Reminder text"
+              maxLength={200}
+              className="field"
+            />
+            <EmojiPicker onInsert={insert} getField={() => field.current} label="Add an emoji or sticker to the reminder" className="btn btn-quiet btn-icon shrink-0" />
+          </div>
           <input
             type="datetime-local"
             value={when}
