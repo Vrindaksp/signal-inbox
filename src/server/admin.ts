@@ -1,5 +1,13 @@
 import type { AdminOverview, AdminSettings } from "@/lib/types";
-import { adminEmails, isAdminEmail, isViewerEmail, viewerEmails } from "./admin-access";
+import {
+  adminEmails,
+  everyoneCanView,
+  isAdminEmail,
+  isListedViewerEmail,
+  isViewerEmail,
+  maskEmail,
+  viewerEmails,
+} from "./admin-access";
 import { decrypt } from "./crypto";
 import { revokeToken } from "./google";
 import { HttpError } from "./http";
@@ -38,9 +46,12 @@ export async function requireAdminViewer(): Promise<UserRecord> {
   return user;
 }
 
-/** Admins and reviewers always pass, so a domain rule can never lock out the people who manage or review it. */
+/**
+ * Admins and named reviewers always pass, so a domain rule can never lock out the people who
+ * manage or review it. "Everyone can view" (ADMIN_VIEWER_EMAILS=*) does not open the domain rule.
+ */
 export function emailAllowed(email: string, settings: AdminSettings): boolean {
-  if (isAdminEmail(email) || isViewerEmail(email)) return true;
+  if (isAdminEmail(email) || isListedViewerEmail(email)) return true;
   if (settings.allowedDomains.length === 0) return true;
   return settings.allowedDomains.includes(email.toLowerCase().split("@")[1] ?? "");
 }
@@ -85,10 +96,15 @@ export async function loadOverview(viewer: UserRecord): Promise<AdminOverview> {
     recentActivity(100),
   ]);
   const now = Date.now();
+  const readOnly = !viewer.isAdmin;
+  // Reviewers see who is using the app and how much, but not other people's addresses.
+  const own = (viewer.googleEmail ?? "").toLowerCase();
+  const hide = (text: string) => (readOnly ? maskEmail(text) : text);
+  const hideAddress = (email: string) => (readOnly && email.toLowerCase() !== own ? maskEmail(email) : email);
   return {
-    admins: adminEmails(),
-    viewers: viewerEmails(),
-    readOnly: !viewer.isAdmin,
+    admins: adminEmails().map(hideAddress),
+    viewers: everyoneCanView() ? ["everyone who signs in"] : viewerEmails().map(hideAddress),
+    readOnly,
     totals: {
       people: people.length,
       activeThisWeek: people.filter((p) => p.lastSyncedAt && now - Date.parse(p.lastSyncedAt) < WEEK_MS).length,
@@ -98,9 +114,11 @@ export async function loadOverview(viewer: UserRecord): Promise<AdminOverview> {
       emailsRead30d: usage.emails,
       tokens30d: usage.tokens,
     },
-    people,
+    people: readOnly ? people.map((p) => ({ ...p, email: hideAddress(p.email) })) : people,
     settings,
-    activity,
+    activity: readOnly
+      ? activity.map((a) => ({ ...a, actor: a.actor === own ? a.actor : hide(a.actor), subject: hide(a.subject) }))
+      : activity,
   };
 }
 

@@ -20,15 +20,31 @@ export function isAdminEmail(email: string | null | undefined): boolean {
 }
 
 /**
- * View-only reviewers from ADMIN_VIEWER_EMAILS: they can open the admin console and see
- * everything an admin sees there, but every change (pause, remove, access rules) is refused
- * by the server. Someone on both lists is a full admin.
+ * View-only reviewers from ADMIN_VIEWER_EMAILS: they can open the admin console and see what an
+ * admin sees there (with other people's addresses masked), but every change (pause, remove,
+ * access rules) is refused by the server. Someone on both lists is a full admin.
+ * "*" means everyone who has connected a Google account, for demos and feedback rounds.
  */
 export function viewerEmails(): string[] {
   const admins = adminEmails();
   return parseList("ADMIN_VIEWER_EMAILS").filter((e) => !admins.includes(e));
 }
 
-export function isViewerEmail(email: string | null | undefined): boolean {
+/** True when ADMIN_VIEWER_EMAILS is "*": every signed-in person may view the console. */
+export function everyoneCanView(): boolean {
+  return viewerEmails().includes("*");
+}
+
+/** Named on the viewer list (not through "*"). Only these are exempt from the domain rule. */
+export function isListedViewerEmail(email: string | null | undefined): boolean {
   return Boolean(email) && viewerEmails().includes(email!.toLowerCase());
+}
+
+export function isViewerEmail(email: string | null | undefined): boolean {
+  return Boolean(email) && (everyoneCanView() || isListedViewerEmail(email));
+}
+
+/** "vic@acme.com" → "v•••@acme.com", so reviewers see the shape of the data but not addresses. */
+export function maskEmail(text: string): string {
+  return text.replace(/([A-Za-z0-9])[A-Za-z0-9._%+-]*@([A-Za-z0-9.-]+\.[A-Za-z]{2,})/g, "$1•••@$2");
 }

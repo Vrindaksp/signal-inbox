@@ -399,7 +399,8 @@ export function AdminConsole() {
           {readOnly && (
             <p className="chip mt-2 inline-flex items-center gap-1.5" role="note">
               <Eye size={13} aria-hidden />
-              View only: you can look around, but nothing here can be changed from your account.
+              View only: you can look around, but nothing here can be changed from your account. Other
+              people&apos;s addresses are partly hidden.
             </p>
           )}
           <p className="mt-2 text-xs text-muted">

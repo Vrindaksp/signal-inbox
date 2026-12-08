@@ -156,9 +156,11 @@ rules, and the admin page says the migration is missing.
 To let people review the console without being able to change anything, list them in
 `ADMIN_VIEWER_EMAILS` (same format). They get an "Admin console (view only)" button and see the
 same page with no Pause, Remove or Save buttons; the server refuses those changes from them too
-(every write route still needs a full admin). They see the same thing admins do: names, Google
-addresses and usage of everyone who has connected, never any email content. Someone on both lists
-is a full admin.
+(every write route still needs a full admin). They see what admins see there: the names and
+usage of everyone who has connected, with other people's addresses partly hidden
+(`v•••@acme.com`), never any email content. Someone on both lists is a full admin. Set
+`ADMIN_VIEWER_EMAILS=*` to let everyone who signs in look at the console in this view-only mode,
+for example while you collect feedback; it does not exempt anyone from the domain rule.
 
 ## Deploy to Vercel
 
