@@ -1,0 +1,438 @@
+@import "tailwindcss";
+
+/* The `dark` class on <html> switches the palette below. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * Design language: soft "clay" surfaces. Light comes from the top left, so every
+ * raised thing has a bright edge on that side and a soft shadow on the other
+ * (--hi / --lo), and every well (inputs, list rows) is the same shadow inverted.
+ * Mint-seafoam is the brand accent (buttons, toggles, focus). Eight supporting hues
+ * (the --rose … --stone tokens) give each bucket and card its own colour; they appear
+ * only on small things (icon tiles, counts, chips, a corner wash), never as page fills.
+ */
+
+/* ── Alabaster (light) ────────────────────────────────────────────── */
+:root {
+  --canvas: #e8e6df;
+  --surface: #f4f3ee;
+  --surface-top: #faf9f6;
+  --surface-bottom: #eeede7;
+  --inset: #e6e4dd;
+  --line: #dedbd2;
+  --ink: #1e2b2e;
+  --muted: #5a6764;
+  --accent: #8edecc; /* mint fill */
+  --accent-strong: #62c9b0;
+  --accent-ink: #0a3d31; /* text on a mint fill */
+  --accent-text: #0b7058; /* mint-toned text and focus ring on a surface */
+  --danger: #b4443a;
+  --warn: #8a6410;
+
+  /* Supporting hues. How much of the hue survives in text on a tint (see .hue). */
+  --mint: #4fcfae;
+  --rose: #e8607a;
+  --sky: #4a92e6;
+  --violet: #8f74e6;
+  --amber: #e8a61f;
+  --teal: #27b7c9;
+  --pink: #d95fb4;
+  --orange: #ef8a3b;
+  --stone: #7f8c9b;
+  --hue-text-mix: 40%;
+  --tile-ink: #14212a; /* icon colour on a solid hue tile */
+
+  --hi: rgba(255, 255, 255, 0.95);
+  --lo: rgba(112, 102, 84, 0.3);
+  --glow: rgba(142, 222, 204, 0.3);
+  --glow-2: rgba(255, 255, 255, 0.6);
+  --glow-3: rgba(143, 116, 230, 0.16);
+
+  --shadow-card: -5px -5px 14px var(--hi), 8px 10px 22px -8px var(--lo), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  --shadow-raised: -2px -2px 6px var(--hi), 3px 4px 10px -3px var(--lo), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  --shadow-pressed: inset 2px 3px 6px color-mix(in srgb, var(--lo) 80%, transparent), inset -2px -2px 5px var(--hi);
+  color-scheme: light;
+}
+
+/* ── Slate (dark): blue-slate rather than black ───────────────────── */
+.dark {
+  --canvas: #152029;
+  --surface: #1f2d3a;
+  --surface-top: #25374a;
+  --surface-bottom: #1b2935;
+  --inset: #16222d;
+  --line: #2d4153;
+  --ink: #e6eef2;
+  --muted: #9bb0bd;
+  --accent: #77e3c6;
+  --accent-strong: #52c9a8;
+  --accent-ink: #05281f;
+  --accent-text: #86edd0;
+  --danger: #ff9488;
+  --warn: #f0c25c;
+
+  --hue-text-mix: 50%;
+
+  --hi: rgba(255, 255, 255, 0.07);
+  --lo: rgba(3, 9, 15, 0.75);
+  --glow: rgba(88, 190, 171, 0.2);
+  --glow-2: rgba(70, 110, 150, 0.2);
+  --glow-3: rgba(124, 104, 224, 0.2);
+
+  --shadow-card: -4px -4px 12px var(--hi), 8px 12px 24px -8px var(--lo), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  --shadow-raised: -2px -2px 6px var(--hi), 4px 5px 12px -3px var(--lo), inset 0 1px 0 rgba(255, 255, 255, 0.09);
+  --shadow-pressed: inset 2px 3px 7px var(--lo), inset -2px -2px 5px var(--hi);
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-inset: var(--inset);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-accent-strong: var(--accent-strong);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-text: var(--accent-text);
+  --color-danger: var(--danger);
+  --font-sans:
+    ui-sans-serif, system-ui, -apple-system, "Segoe UI Variable Text", "Segoe UI", Roboto, "Helvetica Neue", Arial,
+    sans-serif;
+}
+
+html {
+  background: var(--canvas);
+}
+
+body {
+  color: var(--ink);
+  font-family: var(--font-sans);
+  background-image:
+    radial-gradient(60rem 28rem at 6% -8%, var(--glow), transparent 70%),
+    radial-gradient(44rem 26rem at 100% 0%, var(--glow-2), transparent 70%),
+    radial-gradient(52rem 24rem at 60% 112%, var(--glow-3), transparent 70%);
+  background-attachment: fixed;
+}
+
+/* In the base layer so a component can still opt out (e.g. an input inside a pill
+   that draws its own focus state). */
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--accent-text);
+    outline-offset: 2px;
+  }
+}
+
+::selection {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+@layer components {
+  /* Raised clay card */
+  .card {
+    background: linear-gradient(145deg, var(--surface-top), var(--surface-bottom));
+    border: 1px solid color-mix(in srgb, var(--line) 65%, transparent);
+    border-radius: 1.5rem;
+    box-shadow: var(--shadow-card);
+  }
+  /* The greeting card: the same clay with a wash of mint fading into sky */
+  .card-hero {
+    background: linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--accent) 26%, var(--surface-top)),
+      color-mix(in srgb, var(--sky) 11%, var(--surface-bottom)) 80%
+    );
+  }
+
+  /*
+   * Supporting hues. Put `hue hue-<name>` on an element and every class below that
+   * reads --hue picks it up. The derived values are defined here, on the same
+   * element, so they resolve against that element's --hue.
+   */
+  .hue-mint { --hue: var(--mint); }
+  .hue-rose { --hue: var(--rose); }
+  .hue-sky { --hue: var(--sky); }
+  .hue-violet { --hue: var(--violet); }
+  .hue-amber { --hue: var(--amber); }
+  .hue-teal { --hue: var(--teal); }
+  .hue-pink { --hue: var(--pink); }
+  .hue-orange { --hue: var(--orange); }
+  .hue-stone { --hue: var(--stone); }
+  .hue {
+    --hue-soft: color-mix(in srgb, var(--hue) 20%, var(--surface-top));
+    --hue-soft-2: color-mix(in srgb, var(--hue) 12%, var(--surface-bottom));
+    --hue-line: color-mix(in srgb, var(--hue) 48%, transparent);
+    --hue-text: color-mix(in srgb, var(--hue) var(--hue-text-mix), var(--ink));
+  }
+
+  /* Small raised tile tinted with the hue: the icon holder for buckets and card headers */
+  .tile-soft {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    border-radius: 0.75rem;
+    border: 1px solid var(--hue-line);
+    background: linear-gradient(145deg, var(--hue-soft), var(--hue-soft-2));
+    color: var(--hue-text);
+    box-shadow: var(--shadow-raised);
+  }
+  /* The same tile, solid: the selected bucket and the big digest icon */
+  .tile-hue {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    border-radius: 0.75rem;
+    border: 1px solid color-mix(in srgb, var(--hue) 75%, black);
+    background: linear-gradient(145deg, color-mix(in srgb, var(--hue) 58%, white), var(--hue));
+    color: var(--tile-ink);
+    box-shadow: var(--shadow-raised);
+  }
+  /* A card with a soft pool of the hue in its top-right corner */
+  .card-wash {
+    background:
+      radial-gradient(22rem 11rem at 100% 0%, color-mix(in srgb, var(--hue) 20%, transparent), transparent 72%),
+      linear-gradient(145deg, var(--surface-top), var(--surface-bottom));
+  }
+  /* Count badge in the hue (the chip version, .chip-hue, sits below .chip) */
+  .count-hue {
+    background: var(--hue-soft);
+    border: 1px solid var(--hue-line);
+    color: var(--hue-text);
+  }
+
+  /* Recessed well: list rows and nested panels */
+  .inset {
+    background: var(--inset);
+    border: 1px solid color-mix(in srgb, var(--line) 60%, transparent);
+    border-radius: 1.125rem;
+    box-shadow: var(--shadow-pressed);
+  }
+
+  /* Inputs are wells too */
+  .field {
+    background: var(--inset);
+    border: 1px solid color-mix(in srgb, var(--line) 60%, transparent);
+    border-radius: 999px;
+    box-shadow: var(--shadow-pressed);
+    color: var(--ink);
+    padding: 0.55rem 1rem;
+    font-size: 0.875rem;
+    width: 100%;
+    min-width: 0;
+    transition: border-color 0.15s;
+  }
+  textarea.field {
+    border-radius: 1.25rem;
+  }
+  .field::placeholder {
+    color: var(--muted);
+    opacity: 0.85;
+  }
+  .field:focus,
+  .field:focus-within {
+    outline: none;
+    border-color: var(--accent-strong);
+  }
+
+  /* Raised pill button */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    border-radius: 999px;
+    border: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
+    background: linear-gradient(180deg, var(--surface-top), var(--surface-bottom));
+    box-shadow: var(--shadow-raised);
+    color: var(--ink);
+    padding: 0.45rem 1rem;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    line-height: 1.25rem;
+    white-space: nowrap;
+    cursor: pointer;
+    transition:
+      transform 0.08s,
+      box-shadow 0.08s,
+      filter 0.15s;
+  }
+  .btn:hover:not(:disabled) {
+    filter: brightness(1.04);
+  }
+  .btn:active:not(:disabled) {
+    transform: translateY(1px);
+    box-shadow: var(--shadow-pressed);
+  }
+  /* Disabled is flat: it has stopped being a button you can press. */
+  .btn:disabled {
+    background: var(--inset);
+    box-shadow: none;
+    color: var(--muted);
+    opacity: 0.75;
+    cursor: not-allowed;
+  }
+  .btn-accent {
+    background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 72%, white), var(--accent));
+    border-color: var(--accent-strong);
+    color: var(--accent-ink);
+    box-shadow:
+      var(--shadow-raised),
+      0 8px 16px -8px color-mix(in srgb, var(--accent-strong) 75%, transparent);
+  }
+  .btn-icon {
+    padding: 0.55rem;
+  }
+  .btn-quiet {
+    background: transparent;
+    border-color: transparent;
+    box-shadow: none;
+    color: var(--muted);
+  }
+  .btn-quiet:hover:not(:disabled) {
+    background: var(--inset);
+    color: var(--ink);
+    filter: none;
+  }
+
+  /* Rounded-square icon tile */
+  .tile-icon {
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    flex-shrink: 0;
+    border-radius: 1rem;
+    border: 1px solid var(--accent-strong);
+    background: linear-gradient(145deg, color-mix(in srgb, var(--accent) 70%, white), var(--accent));
+    color: var(--accent-ink);
+    box-shadow: var(--shadow-raised);
+  }
+
+  /* Segmented control: an inset track with a raised mint thumb */
+  .segmented {
+    display: inline-flex;
+    gap: 0.125rem;
+    padding: 0.25rem;
+    border-radius: 999px;
+    background: var(--inset);
+    border: 1px solid color-mix(in srgb, var(--line) 60%, transparent);
+    box-shadow: var(--shadow-pressed);
+  }
+  .segmented button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    border-radius: 999px;
+    padding: 0.35rem 0.8rem;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--muted);
+    cursor: pointer;
+    transition: color 0.15s;
+  }
+  .segmented button:hover {
+    color: var(--ink);
+  }
+  .segmented button[aria-checked="true"] {
+    background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 72%, white), var(--accent));
+    color: var(--accent-ink);
+    box-shadow: var(--shadow-raised);
+  }
+
+  /* The selected item in a list: a raised pill tinted with its hue (mint by default) */
+  .nav-active {
+    background: linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--hue, var(--accent)) 30%, var(--surface-top)),
+      color-mix(in srgb, var(--hue, var(--accent)) 18%, var(--surface-bottom))
+    );
+    border: 1px solid color-mix(in srgb, var(--hue, var(--accent-strong)) 50%, transparent);
+    box-shadow: var(--shadow-raised);
+  }
+
+  .eyebrow {
+    font-size: 0.6875rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    border-radius: 999px;
+    border: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
+    background: var(--inset);
+    box-shadow: var(--shadow-pressed);
+    padding: 0.125rem 0.625rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--muted);
+  }
+  .chip-accent {
+    background: color-mix(in srgb, var(--accent) 30%, var(--surface));
+    border-color: color-mix(in srgb, var(--accent-strong) 55%, transparent);
+    color: var(--accent-text);
+    box-shadow: none;
+  }
+  .chip-danger {
+    background: color-mix(in srgb, var(--danger) 13%, var(--surface));
+    border-color: color-mix(in srgb, var(--danger) 40%, transparent);
+    color: var(--danger);
+    box-shadow: none;
+  }
+  /* A chip in the hue set by a `hue hue-<name>` class on it or a parent */
+  .chip-hue {
+    background: var(--hue-soft);
+    border-color: var(--hue-line);
+    color: var(--hue-text);
+    box-shadow: none;
+  }
+}
+
+/* Listening indicator on the mic button */
+@keyframes mic-pulse {
+  0% {
+    box-shadow:
+      var(--shadow-raised),
+      0 0 0 0 color-mix(in srgb, var(--accent-strong) 65%, transparent);
+  }
+  100% {
+    box-shadow:
+      var(--shadow-raised),
+      0 0 0 14px transparent;
+  }
+}
+.mic-listening {
+  animation: mic-pulse 1.3s ease-out infinite;
+}
+
+/* Highlight an element reached from a search result */
+@keyframes flash {
+  0% {
+    outline: 3px solid var(--accent-strong);
+    outline-offset: 2px;
+  }
+  100% {
+    outline: 3px solid transparent;
+    outline-offset: 2px;
+  }
+}
+.flash {
+  animation: flash 1.6s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mic-listening,
+  .flash {
+    animation: none;
+  }
+  .btn {
+    transition: none;
+  }
+}

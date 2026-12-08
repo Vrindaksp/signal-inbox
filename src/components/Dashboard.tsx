@@ -1,0 +1,306 @@
+"use client";
+
+import { Sparkles, TriangleAlert } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { api, errorMessage } from "@/lib/api";
+import { flashElement } from "@/lib/dom";
+import { greetingFor } from "@/lib/format";
+import { hueClass, type Hue } from "@/lib/hues";
+import type { SearchHit } from "@/lib/search";
+import type { BucketId, VoiceCommandResult } from "@/lib/types";
+import { useDashboard } from "@/hooks/useDashboard";
+import { useSpeech } from "@/hooks/useSpeech";
+import { BucketDigestCard } from "./BucketDigestCard";
+import { DeadlinesCard } from "./DeadlinesCard";
+import { NotesCard } from "./NotesCard";
+import { RemindersCard } from "./RemindersCard";
+import { SearchBar } from "./SearchBar";
+import { Sidebar } from "./Sidebar";
+import { TodoCard } from "./TodoCard";
+import { ThemeSwitch, Toast } from "./ui";
+import { VoiceBar, type BriefingState } from "./VoiceBar";
+
+/** What the OAuth callback reports in `?google=error&reason=...`. */
+const GOOGLE_ERRORS: Record<string, string> = {
+  denied: "Google sign-in was cancelled, so nothing was connected.",
+  state: "The sign-in session expired. Please try connecting again.",
+  scope: "Gmail access was not granted. Tick the Gmail permission on Google's screen and try again.",
+  unverified: "That Google account does not have a verified email address.",
+  no_refresh_token:
+    "Google did not grant offline access. Remove Signal Inbox at myaccount.google.com/permissions, then connect again.",
+  config: "Google sign-in is not configured. Check the GOOGLE_* values in .env.local.",
+  failed: "Could not connect Google. Please try again.",
+};
+
+/** A "today at a glance" chip: coloured when there is something to look at, plain at zero. */
+function glanceChip(count: number, hue: Hue): string {
+  return count > 0 ? `chip chip-hue ${hueClass(hue)}` : "chip";
+}
+
+interface ToastState {
+  id: number;
+  message: string;
+  tone: "info" | "error";
+}
+
+function Skeleton() {
+  const block = "card animate-pulse";
+  return (
+    <div
+      className="mx-auto grid max-w-[1500px] gap-5 p-4 lg:grid-cols-[17.5rem_minmax(0,1fr)] lg:p-5 xl:grid-cols-[17.5rem_minmax(0,1fr)_21rem]"
+      aria-busy
+    >
+      <div className="flex flex-col gap-4">
+        <div className={`${block} h-36`} />
+        <div className={`${block} h-80`} />
+      </div>
+      <div className="flex flex-col gap-4">
+        <div className={`${block} h-12`} />
+        <div className={`${block} h-28`} />
+        <div className={`${block} h-44`} />
+        <div className={`${block} h-60`} />
+      </div>
+      <div className="flex flex-col gap-4">
+        <div className={`${block} h-64`} />
+        <div className={`${block} h-44`} />
+      </div>
+    </div>
+  );
+}
+
+export function Dashboard() {
+  const [toast, setToast] = useState<ToastState | null>(null);
+  const notify = useCallback(
+    (message: string, tone: "info" | "error" = "info") => setToast({ id: Date.now(), message, tone }),
+    [],
+  );
+  useEffect(() => {
+    if (!toast) return;
+    const timer = window.setTimeout(() => setToast(null), toast.tone === "error" ? 8000 : 4000);
+    return () => window.clearTimeout(timer);
+  }, [toast]);
+
+  const dash = useDashboard(notify);
+  const { data, sync, applyVoiceResult, updateProfile } = dash;
+  const { speak, stop, speaking, needsGesture } = useSpeech();
+
+  const [activeBucket, setActiveBucket] = useState<BucketId>("priority");
+  const [reply, setReply] = useState<string | null>(null);
+  const [briefingLoading, setBriefingLoading] = useState(false);
+  const [commandBusy, setCommandBusy] = useState(false);
+
+  // ── Coming back from Google's consent screen ─────────────────────────
+  const syncAfterConnect = useRef(false);
+  const autoBriefed = useRef(false);
+  const handledOAuth = useRef(false);
+  useEffect(() => {
+    if (handledOAuth.current) return;
+    handledOAuth.current = true;
+    const params = new URLSearchParams(window.location.search);
+    const status = params.get("google");
+    if (!status) return;
+    window.history.replaceState(null, "", window.location.pathname);
+    autoBriefed.current = true; // the first sync is about to change what a briefing would say
+    if (status === "connected") {
+      syncAfterConnect.current = true;
+      notify("Gmail & Calendar connected. Triaging your inbox…");
+    } else {
+      notify(GOOGLE_ERRORS[params.get("reason") ?? ""] ?? GOOGLE_ERRORS.failed, "error");
+    }
+  }, [notify]);
+
+  const connected = data?.profile.googleConnected ?? false;
+  useEffect(() => {
+    if (syncAfterConnect.current && connected) {
+      syncAfterConnect.current = false;
+      void sync();
+    }
+  }, [connected, sync]);
+
+  // ── Theme: the profile is the source of truth, localStorage avoids a flash ──
+  const theme = data?.profile.theme;
+  useEffect(() => {
+    if (!theme) return;
+    document.documentElement.classList.toggle("dark", theme === "dark");
+    try {
+      localStorage.setItem("si-theme", theme);
+    } catch {
+      /* private mode: the profile still remembers it */
+    }
+  }, [theme]);
+
+  // ── Spoken briefing ──────────────────────────────────────────────────
+  const runBriefing = useCallback(async () => {
+    if (speaking) {
+      stop();
+      return;
+    }
+    setBriefingLoading(true);
+    try {
+      const { text } = await api<{ text: string }>("/api/briefing");
+      setReply(text);
+      speak(text);
+    } catch (err) {
+      notify(errorMessage(err), "error");
+    } finally {
+      setBriefingLoading(false);
+    }
+  }, [speaking, speak, stop, notify]);
+
+  // On dashboard open, if the profile asks for it.
+  const loaded = data !== null;
+  const autoBriefing = data?.profile.autoBriefing;
+  useEffect(() => {
+    if (!loaded || autoBriefed.current) return;
+    autoBriefed.current = true;
+    if (autoBriefing) void runBriefing();
+  }, [loaded, autoBriefing, runBriefing]);
+
+  // ── Voice and typed commands ─────────────────────────────────────────
+  const runCommand = useCallback(
+    async (text: string, viaVoice: boolean) => {
+      setCommandBusy(true);
+      try {
+        const result = await api<VoiceCommandResult>("/api/voice/command", { body: { text } });
+        applyVoiceResult(result);
+        setReply(result.reply);
+        // Typed commands stay quiet, except for an explicit request to hear the briefing.
+        if (viaVoice || result.intent === "READ_BRIEFING") speak(result.reply);
+      } catch (err) {
+        notify(errorMessage(err), "error");
+      } finally {
+        setCommandBusy(false);
+      }
+    },
+    [applyVoiceResult, speak, notify],
+  );
+
+  const pickSearchHit = useCallback((hit: SearchHit) => {
+    if (hit.kind === "bucket" && hit.bucket) {
+      setActiveBucket(hit.bucket);
+      requestAnimationFrame(() => flashElement("bucket-digest"));
+    } else {
+      flashElement(`item-${hit.id}`);
+    }
+  }, []);
+
+  // ── Render ───────────────────────────────────────────────────────────
+  if (!data) {
+    if (!dash.loadError) return <Skeleton />;
+    return (
+      <div className="grid min-h-screen place-items-center p-6">
+        <div className="card max-w-md p-6">
+          <div className="flex items-center gap-2 text-danger">
+            <TriangleAlert size={18} aria-hidden />
+            <h1 className="font-semibold">Could not load your dashboard</h1>
+          </div>
+          <p className="mt-3 text-sm break-words">{dash.loadError}</p>
+          <p className="mt-2 text-sm text-muted">
+            If this is a fresh setup, check <code>.env.local</code> and run <code>npm run db:migrate</code>.
+          </p>
+          <button type="button" className="btn btn-accent mt-4" onClick={() => void dash.reload()}>
+            Try again
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  const { profile } = data;
+  const bucket = data.buckets.find((b) => b.bucket === activeBucket) ?? data.buckets[0];
+  const briefingState: BriefingState = briefingLoading ? "loading" : speaking ? "speaking" : "idle";
+  const today = new Intl.DateTimeFormat("en-US", { weekday: "long", month: "long", day: "numeric" }).format(new Date());
+  const countOf = (id: BucketId) => data.buckets.find((b) => b.bucket === id)?.count ?? 0;
+  const glance = {
+    priority: countOf("priority"),
+    unread: countOf("unread"),
+    deadlines: data.deadlines.length,
+    openTodos: data.todos.filter((t) => t.status === "todo").length,
+  };
+
+  return (
+    <div className="mx-auto grid max-w-[1500px] gap-5 p-4 lg:grid-cols-[17.5rem_minmax(0,1fr)] lg:p-5 xl:grid-cols-[17.5rem_minmax(0,1fr)_21rem]">
+      <main className="order-1 flex min-w-0 flex-col gap-4 lg:col-start-2 lg:row-start-1">
+        <header className="card card-hero flex flex-wrap items-start gap-x-4 gap-y-3 p-5">
+          <span className="tile-icon" aria-hidden>
+            <Sparkles size={22} />
+          </span>
+          <div className="min-w-0 flex-1 basis-56">
+            <h1 className="text-2xl leading-tight font-bold tracking-tight">
+              {greetingFor(new Date().getHours())}
+              {profile.name ? `, ${profile.name}` : ""}
+            </h1>
+            <p className="text-sm text-muted">{today}</p>
+            <ul className="mt-3 flex flex-wrap gap-1.5" aria-label="Today at a glance">
+              <li className={glanceChip(glance.priority, "rose")}>{glance.priority} priority</li>
+              <li className={glanceChip(glance.unread, "amber")}>{glance.unread} unread</li>
+              <li className={glanceChip(glance.deadlines, "orange")}>
+                {glance.deadlines} deadline{glance.deadlines === 1 ? "" : "s"}
+              </li>
+              <li className={glanceChip(glance.openTodos, "mint")}>
+                {glance.openTodos} open to-do{glance.openTodos === 1 ? "" : "s"}
+              </li>
+            </ul>
+          </div>
+          <ThemeSwitch theme={profile.theme} onChange={(theme) => void updateProfile({ theme })} />
+        </header>
+
+        <SearchBar data={data} onPick={pickSearchHit} />
+        <VoiceBar
+          busy={commandBusy}
+          briefing={briefingState}
+          reply={reply}
+          needsGesture={needsGesture}
+          onCommand={runCommand}
+          onBriefing={() => void runBriefing()}
+        />
+        <BucketDigestCard bucket={bucket} profile={profile} syncing={dash.syncing} onSync={() => void sync()} />
+        <DeadlinesCard
+          deadlines={data.deadlines}
+          connected={profile.googleConnected}
+          onMoveToTodo={(id) => void dash.setItemStatus(id, "todo")}
+          onAddToCalendar={(item) => void dash.addDeadlineToCalendar(item)}
+          onDismiss={(id) => void dash.setItemStatus(id, "dismissed")}
+        />
+      </main>
+
+      <div className="order-2 lg:col-start-1 lg:row-span-2 lg:row-start-1 xl:row-span-1">
+        <Sidebar
+          profile={profile}
+          buckets={data.buckets}
+          activeBucket={activeBucket}
+          syncing={dash.syncing}
+          digestSending={dash.digestSending}
+          onSelectBucket={setActiveBucket}
+          onProfileChange={(patch) => void updateProfile(patch)}
+          onSync={() => void sync()}
+          onSendDigest={() => void dash.sendDigest()}
+        />
+      </div>
+
+      {/* Below the centre column on tablets and small laptops; its own column from xl. */}
+      <aside className="order-3 grid min-w-0 items-start gap-4 md:grid-cols-2 lg:col-start-2 lg:row-start-2 xl:sticky xl:top-5 xl:col-start-3 xl:row-start-1 xl:max-h-[calc(100vh-2.5rem)] xl:grid-cols-1 xl:overflow-y-auto xl:pr-1">
+        <TodoCard
+          todos={data.todos}
+          onAdd={(title) => void dash.addTodo(title)}
+          onToggle={(id, status) => void dash.setItemStatus(id, status)}
+          onDelete={(id) => void dash.deleteItem(id)}
+        />
+        <RemindersCard
+          reminders={data.reminders}
+          onAdd={(title, at) => void dash.addReminder(title, at)}
+          onDelete={(id) => void dash.deleteReminder(id)}
+        />
+        <div className="md:col-span-2 xl:col-span-1">
+          <NotesCard
+            notes={data.notes}
+            onAdd={(content) => void dash.addNote(content)}
+            onDelete={(id) => void dash.deleteNote(id)}
+          />
+        </div>
+      </aside>
+
+      {toast && <Toast key={toast.id} message={toast.message} tone={toast.tone} />}
+    </div>
+  );
+}
