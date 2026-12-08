@@ -11,7 +11,7 @@ function DueChip({ item }: { item: ActionItem }) {
   const msLeft = new Date(item.dueAt).getTime() - Date.now();
   const overdue = msLeft < 0;
   // Red once it is late, strong blue inside 48 hours, pale blue otherwise.
-  const tone = overdue ? "chip-danger" : msLeft < 48 * 3_600_000 ? `chip-hue ${hueClass("cobalt")}` : `chip-hue ${hueClass("ice")}`;
+  const tone = overdue ? "chip-danger" : msLeft < 48 * 3_600_000 ? `chip-hue ${hueClass("periwinkle")}` : `chip-hue ${hueClass("ice")}`;
   return (
     <span className={`chip ${tone}`}>
       {overdue ? "Overdue · " : "Due "}
@@ -35,7 +35,7 @@ export function DeadlinesCard({
   onDismiss: (id: string) => void;
 }) {
   return (
-    <section className="card p-5" aria-label="Detected work deadlines">
+    <section className="card card-wash hue hue-cobalt p-5" aria-label="Detected work deadlines">
       <CardHeader title="Detected Work Deadlines" count={deadlines.length} icon={CalendarClock} hue="cobalt" />
 
       {deadlines.length === 0 ? (
@@ -90,7 +90,7 @@ export function DeadlinesCard({
                   Move to To-Do
                 </button>
                 {item.onCalendar ? (
-                  <span className={`chip chip-hue ${hueClass("aqua")} h-8 px-2.5`} title="Already on your calendar">
+                  <span className={`chip chip-hue ${hueClass("teal")} h-8 px-2.5`} title="Already on your calendar">
                     <CalendarCheck size={14} aria-hidden />
                     On calendar
                   </span>

@@ -31,7 +31,7 @@ export function BucketNav({
                   isActive ? "nav-active font-semibold" : "border border-transparent hover:bg-inset"
                 }`}
               >
-                <span className={`${isActive ? "tile-hue" : "tile-soft"} size-7 rounded-lg`} aria-hidden>
+                <span className="tile-hue size-7 rounded-lg" aria-hidden>
                   <Icon size={15} />
                 </span>
                 <span className="flex-1">{BUCKET_LABELS[bucket]}</span>

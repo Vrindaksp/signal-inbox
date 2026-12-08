@@ -40,7 +40,7 @@ export function RemindersCard({
   };
 
   return (
-    <section className="card p-5" aria-label="Calendar reminders">
+    <section className="card card-wash hue hue-aqua p-5" aria-label="Calendar reminders">
       <CardHeader
         title="Calendar Reminders"
         count={reminders.length}

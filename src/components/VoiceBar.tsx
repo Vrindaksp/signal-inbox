@@ -46,7 +46,7 @@ export function VoiceBar({
     reply;
 
   return (
-    <section className="card p-4" aria-label="Voice assistant">
+    <section className="card card-wash hue hue-ice p-4" aria-label="Voice assistant">
       <form onSubmit={submit} className="flex flex-wrap items-center gap-2.5">
         <button
           type="button"

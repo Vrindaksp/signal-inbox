@@ -39,13 +39,13 @@ export interface EmailTemplate {
 
 export const CATEGORIES: { id: CategoryId; label: string; blurb: string; hue: Hue }[] = [
   { id: "everyday", label: "Everyday", blurb: "Introductions, thanks, asks and replies", hue: "teal" },
-  { id: "meetings", label: "Meetings", blurb: "Invites, agendas, recaps and changes", hue: "cobalt" },
-  { id: "deals", label: "Deals & sales", blurb: "Outreach, proposals, negotiation, payment", hue: "indigo" },
+  { id: "meetings", label: "Meetings", blurb: "Invites, agendas, recaps and changes", hue: "aqua" },
+  { id: "deals", label: "Deals & sales", blurb: "Outreach, proposals, negotiation, payment", hue: "ice" },
   { id: "announcements", label: "Announcements", blurb: "Formal news to a team or the company", hue: "periwinkle" },
-  { id: "requests", label: "Requests & approvals", blurb: "Ask for a decision, access or feedback", hue: "moss" },
-  { id: "people", label: "People & HR", blurb: "Welcome, feedback, recognition, resignation", hue: "aqua" },
-  { id: "customers", label: "Customers", blurb: "Apologies, welcomes, renewals, reviews", hue: "ice" },
-  { id: "projects", label: "Projects", blurb: "Status, blockers, extensions, handovers", hue: "steel" },
+  { id: "requests", label: "Requests & approvals", blurb: "Ask for a decision, access or feedback", hue: "mist" },
+  { id: "people", label: "People & HR", blurb: "Welcome, feedback, recognition, resignation", hue: "indigo" },
+  { id: "customers", label: "Customers", blurb: "Apologies, welcomes, renewals, reviews", hue: "lagoon" },
+  { id: "projects", label: "Projects", blurb: "Status, blockers, extensions, handovers", hue: "cobalt" },
 ];
 
 /** Filled in from your profile, not from the form. */

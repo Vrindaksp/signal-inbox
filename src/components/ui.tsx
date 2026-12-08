@@ -84,7 +84,7 @@ export function CardHeader({
     <div className={`mb-3.5 flex items-center justify-between gap-2 ${hue ? hueClass(hue) : ""}`}>
       <h2 className="flex items-center gap-2.5 text-sm font-semibold">
         {Icon && (
-          <span className="tile-soft size-8" aria-hidden>
+          <span className="tile-hue size-8" aria-hidden>
             <Icon size={16} />
           </span>
         )}

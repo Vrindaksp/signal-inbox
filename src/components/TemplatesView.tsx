@@ -247,7 +247,7 @@ function CategoryButton({
         active ? "nav-active font-semibold" : "border border-transparent hover:bg-inset"
       }`}
     >
-      <span className={`${active ? "tile-hue" : "tile-soft"} size-7 rounded-lg`} aria-hidden>
+      <span className="tile-hue size-7 rounded-lg" aria-hidden>
         <Icon size={15} />
       </span>
       <span className="flex-1">{label}</span>

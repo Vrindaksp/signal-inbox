@@ -13,8 +13,11 @@
  *
  * Two scopes: the page (Steel by day, Navy by night) and `.navy`, the picture's dark navy
  * panels (sidebar, greeting banner), which always use light text on navy.
- * Eight chart-colour hues (--cobalt … --steel) give each bucket and card its own colour;
- * they appear on small things (icon tiles, counts, chips, a corner wash), never as page fills.
+ * Ten chart-colour hues (--cobalt … --steel, --mist, --lagoon), all sampled from the picture's
+ * stat tiles, icon tiles and chart bars, give each bucket and card its own colour. They sit
+ * together because they are one cool family, from ice through teal and aqua to periwinkle and
+ * indigo. They show as solid icon tiles, the four stat tiles, the chart bars, and a tint on each
+ * card (.card-wash); the page behind carries soft pools of the same colours.
  */
 
 /* ── Steel (light): the picture's mid-tone blue-grey ──────────────── */
@@ -46,11 +49,20 @@
   --hue-text-mix: 15%; /* how much of the hue survives in text on a tint (keeps >= 4.5:1) */
   --tile-ink: #14212a; /* icon colour on a solid hue tile */
 
+  /* Two more tones from the same picture: the second stat tile (a grey-blue) and the deeper
+     teal-blue bars in the overview chart. */
+  --mist: #8aa7b4;
+  --lagoon: #387487;
+  --wash: 58%; /* how strongly a card's top-right corner takes its colour */
+  --wash-base: 24%; /* how much of it tints the whole card */
+
   --hi: rgba(255, 255, 255, 0.42);
   --lo: rgba(21, 40, 58, 0.4);
-  --glow: rgba(127, 191, 207, 0.4);
-  --glow-2: rgba(255, 255, 255, 0.16);
-  --glow-3: rgba(118, 138, 169, 0.28);
+  /* Colour pools behind the page, all from the picture's cool family: aqua, teal-mint, periwinkle, ice */
+  --glow: rgba(127, 191, 207, 0.55);
+  --glow-2: rgba(126, 174, 181, 0.5);
+  --glow-3: rgba(118, 130, 160, 0.42);
+  --glow-4: rgba(171, 200, 214, 0.5);
 
   --shadow-card: -5px -5px 14px var(--hi), 8px 10px 22px -8px var(--lo), inset 0 1px 0 rgba(255, 255, 255, 0.4);
   --shadow-raised: -2px -2px 6px var(--hi), 3px 4px 10px -3px var(--lo), inset 0 1px 0 rgba(255, 255, 255, 0.35);
@@ -76,9 +88,12 @@
 
   --hi: rgba(255, 255, 255, 0.06);
   --lo: rgba(3, 9, 15, 0.7);
-  --glow: rgba(56, 112, 126, 0.3);
-  --glow-2: rgba(70, 100, 140, 0.18);
-  --glow-3: rgba(79, 88, 137, 0.26);
+  --wash: 20%;
+  --wash-base: 4%;
+  --glow: rgba(56, 112, 126, 0.34);
+  --glow-2: rgba(70, 110, 140, 0.26);
+  --glow-3: rgba(79, 88, 137, 0.32);
+  --glow-4: rgba(102, 160, 166, 0.2);
 
   --shadow-card: -4px -4px 12px var(--hi), 8px 12px 24px -8px var(--lo), inset 0 1px 0 rgba(255, 255, 255, 0.07);
   --shadow-raised: -2px -2px 6px var(--hi), 4px 5px 12px -3px var(--lo), inset 0 1px 0 rgba(255, 255, 255, 0.09);
@@ -99,6 +114,7 @@
   --accent-strong: #66a0a6;
   --danger: #f0a39b;
   --hue-text-mix: 22%;
+  --wash: 28%;
 
   --hi: rgba(255, 255, 255, 0.06);
   --lo: rgba(3, 9, 15, 0.65);
@@ -197,6 +213,7 @@ body {
   background-image:
     radial-gradient(60rem 28rem at 6% -8%, var(--glow), transparent 70%),
     radial-gradient(44rem 26rem at 100% 0%, var(--glow-2), transparent 70%),
+    radial-gradient(40rem 22rem at 0% 78%, var(--glow-4), transparent 70%),
     radial-gradient(52rem 24rem at 60% 112%, var(--glow-3), transparent 70%);
   background-attachment: fixed;
 }
@@ -267,6 +284,23 @@ h3,
   .hue-ice { --hue: var(--ice); }
   .hue-steel { --hue: var(--steel); }
   .hue-alert { --hue: var(--alert); --tile-ink: #f1f7fa; }
+  .hue-mist { --hue: var(--mist); }
+  .hue-lagoon { --hue: var(--lagoon); --tile-ink: #f1f7fa; }
+  /*
+   * How strongly a card tints with each hue (see .card-wash). The darker hues take less, because
+   * a dark tint lowers the contrast of the text on it. Every value was checked so that the
+   * body text and the grey secondary text stay at 4.5:1 or better on the tinted card.
+   */
+  :root:not(.dark) .hue-periwinkle { --wash: 54%; --wash-base: 21%; }
+  :root:not(.dark) .hue-cobalt { --wash: 36%; --wash-base: 14%; }
+  :root:not(.dark) .hue-indigo { --wash: 26%; --wash-base: 10%; }
+  :root:not(.dark) .hue-moss { --wash: 36%; --wash-base: 14%; }
+  :root:not(.dark) .hue-lagoon { --wash: 32%; --wash-base: 12%; }
+  :root:not(.dark) .hue-steel { --wash: 48%; --wash-base: 19%; }
+  /* On Navy a tint only lifts the card, so it is slight and the grey text is a touch lighter. */
+  .dark .card-wash {
+    --muted: #bccee2;
+  }
   .hue {
     --hue-soft: color-mix(in srgb, var(--hue) 20%, var(--surface-top));
     --hue-soft-2: color-mix(in srgb, var(--hue) 12%, var(--surface-bottom));
@@ -296,11 +330,32 @@ h3,
     color: var(--tile-ink);
     box-shadow: var(--shadow-raised);
   }
-  /* A card with a soft pool of the hue in its top-right corner */
+  /* A card with a pool of the hue in its top-right corner and a thin band of it along the top */
   .card-wash {
     background:
-      radial-gradient(22rem 11rem at 100% 0%, color-mix(in srgb, var(--hue) 20%, transparent), transparent 72%),
-      linear-gradient(145deg, var(--surface-top), var(--surface-bottom));
+      radial-gradient(28rem 14rem at 100% 0%, color-mix(in srgb, var(--hue) var(--wash), transparent), transparent 72%),
+      linear-gradient(
+        145deg,
+        color-mix(in srgb, var(--hue) var(--wash-base), var(--surface-top)),
+        color-mix(in srgb, var(--hue) calc(var(--wash-base) / 3), var(--surface-bottom))
+      );
+    border-top: 3px solid color-mix(in srgb, var(--hue) 85%, transparent);
+  }
+  /* A stat tile: the hue as a solid pastel with dark text, as in the picture's four stat cards.
+     `.stat-tile-soft` is the quiet version for a zero. */
+  .stat-tile {
+    border-radius: 1.125rem;
+    border: 1px solid color-mix(in srgb, var(--hue) 70%, black);
+    background: linear-gradient(145deg, color-mix(in srgb, var(--hue) 70%, white), var(--hue));
+    color: var(--tile-ink);
+    box-shadow: var(--shadow-raised);
+  }
+  .stat-tile-soft {
+    border-radius: 1.125rem;
+    border: 1px solid var(--hue-line);
+    background: linear-gradient(145deg, var(--hue-soft), var(--hue-soft-2));
+    color: var(--ink);
+    box-shadow: var(--shadow-pressed);
   }
   /* Count badge in the hue (the chip version, .chip-hue, sits below .chip) */
   .count-hue {

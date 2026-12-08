@@ -16,6 +16,7 @@ import { BucketDigestCard } from "./BucketDigestCard";
 import { CalendarView } from "./CalendarView";
 import { DeadlinesCard } from "./DeadlinesCard";
 import { HowItWorks } from "./HowItWorks";
+import { InboxMix } from "./InboxMix";
 import { NotesCard } from "./NotesCard";
 import { RemindersCard } from "./RemindersCard";
 import { SearchBar } from "./SearchBar";
@@ -37,9 +38,14 @@ const GOOGLE_ERRORS: Record<string, string> = {
   failed: "Could not connect Google. Please try again.",
 };
 
-/** A "today at a glance" chip: coloured when there is something to look at, plain at zero. */
-function glanceChip(count: number, hue: Hue): string {
-  return count > 0 ? `chip chip-hue ${hueClass(hue)}` : "chip";
+/** A "today at a glance" tile: a solid pastel when there is something to look at, a soft tint at zero. */
+function GlanceTile({ count, label, hue }: { count: number; label: string; hue: Hue }) {
+  return (
+    <li className={`${hueClass(hue)} ${count > 0 ? "stat-tile" : "stat-tile-soft"} px-3 py-2`}>
+      <span className="font-display block text-2xl leading-none font-bold tabular-nums">{count}</span>
+      <span className={`mt-1 block text-xs font-semibold ${count > 0 ? "" : "text-muted"}`}>{label}</span>
+    </li>
+  );
 }
 
 interface ToastState {
@@ -263,16 +269,6 @@ export function Dashboard() {
                 <span className="font-semibold">Next up:</span> {pulse.next}
               </p>
             )}
-            <ul className="mt-3 flex flex-wrap gap-1.5" aria-label="Today at a glance">
-              <li className={glanceChip(glance.priority, "cobalt")}>{glance.priority} priority</li>
-              <li className={glanceChip(glance.unread, "aqua")}>{glance.unread} unread</li>
-              <li className={glanceChip(glance.deadlines, "periwinkle")}>
-                {glance.deadlines} deadline{glance.deadlines === 1 ? "" : "s"}
-              </li>
-              <li className={glanceChip(glance.openTodos, "teal")}>
-                {glance.openTodos} open to-do{glance.openTodos === 1 ? "" : "s"}
-              </li>
-            </ul>
           </div>
           <div className="flex shrink-0 items-center gap-2">
             <button
@@ -304,6 +300,13 @@ export function Dashboard() {
             </button>
             <ThemeSwitch theme={profile.theme} onChange={(theme) => void updateProfile({ theme })} />
           </div>
+          {/* The stat row: its own full-width line under the greeting, as in the reference picture */}
+          <ul className="grid w-full grid-cols-2 gap-2.5 sm:grid-cols-4" aria-label="Today at a glance">
+            <GlanceTile count={glance.priority} label="priority" hue="teal" />
+            <GlanceTile count={glance.unread} label="unread" hue="mist" />
+            <GlanceTile count={glance.deadlines} label={glance.deadlines === 1 ? "deadline" : "deadlines"} hue="ice" />
+            <GlanceTile count={glance.openTodos} label={glance.openTodos === 1 ? "open to-do" : "open to-dos"} hue="periwinkle" />
+          </ul>
         </header>
 
         <SearchBar data={data} onPick={pickSearchHit} />
@@ -322,6 +325,14 @@ export function Dashboard() {
           senderRules={data.senderRules}
           onSync={() => void sync()}
           onRule={(sender, target) => void dash.setSenderRule(sender, target)}
+        />
+        <InboxMix
+          buckets={data.buckets}
+          active={activeBucket}
+          onSelect={(id) => {
+            setActiveBucket(id);
+            requestAnimationFrame(() => flashElement("bucket-digest"));
+          }}
         />
         <DeadlinesCard
           deadlines={data.deadlines}

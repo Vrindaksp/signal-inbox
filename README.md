@@ -29,7 +29,11 @@ override the model.
   blanks next to a live preview, then copy it or open it as a draft in Gmail or your mail app.
   The wording is fixed text (no AI), nothing you type is saved or sent, and nothing is sent
   until you press Send in your own mail app.
-- **Today's pulse:** one plain-code sentence in the banner (no AI) on how busy things are.
+- **Today's pulse:** one plain-code sentence in the banner (no AI) on how busy things are,
+  with four coloured stat tiles under it (priority, unread, deadlines, open to-dos).
+- **Inbox mix:** a bar chart of how the last sync split your inbox, one pill-shaped bar per
+  bucket in that bucket's colour. The heights are the counts the buckets already show; pressing
+  a bar opens that bucket.
 - **Ask:** "what's due this week?", "who emailed me?". Answered from a snapshot of the
   dashboard only; asking never changes anything.
 - **Keyboard:** `1`-`8` open a bucket, `B` plays the briefing, `C` opens the calendar, `T`
@@ -132,7 +136,7 @@ duration below that.
 | Voice | `src/server/voice.ts`, `src/hooks/useSpeech*.ts` | Gemini parses a command into `ADD_TODO`, `ADD_REMINDER`, `ADD_NOTE`, `SWITCH_THEME`, `READ_BRIEFING` or `ASK`; the server executes it. Speech uses `speechSynthesis` and `SpeechRecognition` with a typed fallback. |
 | Briefing | `src/server/briefing.ts` | Composed by Gemini, with a deterministic fallback if the call fails. |
 | Digest email | `src/server/digest-email.ts` | Sent through Resend; all content is HTML-escaped. |
-| Styling | `src/app/globals.css` | A small set of "clay" tokens and component classes. The palette was sampled from a reference dashboard picture: steel-blue canvas and cards, navy sidebar and banner (the `navy` scope), a teal accent, and eight chart colours (`--cobalt` … `--steel`) that colour each bucket, card header and deadline chip. Themes are CSS variables toggled by a `dark` class on `<html>` (Steel by day, Navy by night; Navy is derived from the picture's navy, not sampled). Put `hue hue-<name>` on an element and `.tile-soft`, `.tile-hue`, `.chip-hue`, `.count-hue` and `.card-wash` inside it pick the colour up. Bucket-to-hue mapping lives in `src/lib/hues.ts`. |
+| Styling | `src/app/globals.css` | A small set of "clay" tokens and component classes. The palette was sampled from a reference dashboard picture: steel-blue canvas and cards, navy sidebar and banner (the `navy` scope), a teal accent, and ten chart colours (`--cobalt` … `--steel`, `--mist`, `--lagoon`), sampled from the picture's stat tiles, icon tiles and chart bars, that colour each bucket, card, stat tile and chart bar. A card tinted with `.card-wash` takes less colour for the darker hues (`:root:not(.dark) .hue-*` in the file), and less again on Navy; the strengths were chosen so body and secondary text stay at 4.5:1 or better. Themes are CSS variables toggled by a `dark` class on `<html>` (Steel by day, Navy by night; Navy is derived from the picture's navy, not sampled). Put `hue hue-<name>` on an element and `.tile-soft`, `.tile-hue`, `.chip-hue`, `.count-hue` and `.card-wash` inside it pick the colour up. Bucket-to-hue mapping lives in `src/lib/hues.ts`. |
 | Fonts | `src/app/layout.tsx` | Nunito Sans for text and DM Sans for headings and numerals, self-hosted through `@fontsource-variable` (no network call at build or run time). They are the closest open match to the reference picture's lettering, which is not a published typeface. |
 
 Database tables: `user_profiles`, `category_digests`, `action_items`, `calendar_reminders`,
