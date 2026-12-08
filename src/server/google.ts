@@ -76,6 +76,20 @@ export async function getAccessToken(refreshToken: string): Promise<string> {
   return data.access_token;
 }
 
+/** Withdraw a grant at Google, so the app can no longer read that mailbox. Returns false if Google refused. */
+export async function revokeToken(token: string): Promise<boolean> {
+  try {
+    const res = await fetch("https://oauth2.googleapis.com/revoke", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({ token }),
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
 export async function fetchGoogleProfile(accessToken: string) {
   const res = await fetch(USERINFO_URL, { headers: { Authorization: `Bearer ${accessToken}` } });
   if (!res.ok) throw new HttpError(502, "Could not read your Google profile.");

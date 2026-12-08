@@ -92,3 +92,32 @@ CREATE TABLE IF NOT EXISTS sender_rules (
   created_at timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (user_id, sender)
 );
+
+-- ── Layer three: admin ───────────────────────────────────────────────────
+
+-- A paused person keeps their data but cannot use the app or reconnect Gmail.
+ALTER TABLE user_profiles ADD COLUMN IF NOT EXISTS blocked_at timestamptz;
+
+-- One row of organisation-wide rules, edited from the admin page.
+CREATE TABLE IF NOT EXISTS org_settings (
+  id                  boolean     PRIMARY KEY DEFAULT true CHECK (id),
+  allowed_domains     text        NOT NULL DEFAULT '',          -- comma-separated, lower-case; empty = anyone
+  monthly_token_limit integer,                                  -- Gemini tokens per person per 30 days; NULL = no limit
+  updated_at          timestamptz NOT NULL DEFAULT now()
+);
+INSERT INTO org_settings (id) VALUES (true) ON CONFLICT DO NOTHING;
+
+-- Who did what, and how much each sync used. Holds counts and addresses, never email content.
+CREATE TABLE IF NOT EXISTS activity_log (
+  id      bigserial   PRIMARY KEY,
+  at      timestamptz NOT NULL DEFAULT now(),
+  kind    text        NOT NULL CHECK (kind IN ('sync', 'connect', 'admin')),
+  user_id uuid        REFERENCES user_profiles(id) ON DELETE SET NULL,
+  actor   text        NOT NULL DEFAULT '',                       -- the person's (or admin's) Google email
+  action  text        NOT NULL,
+  subject text        NOT NULL DEFAULT '',                       -- who an admin action was about
+  scanned integer,
+  tokens  integer
+);
+CREATE INDEX IF NOT EXISTS activity_log_at_idx   ON activity_log (at DESC);
+CREATE INDEX IF NOT EXISTS activity_log_user_idx ON activity_log (user_id, kind, at DESC);

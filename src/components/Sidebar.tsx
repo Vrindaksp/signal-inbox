@@ -1,5 +1,7 @@
 "use client";
 
+import { ShieldCheck } from "lucide-react";
+import Link from "next/link";
 import type { BucketDigest, BucketId, Profile } from "@/lib/types";
 import { BucketNav } from "./BucketNav";
 import { ConnectCard } from "./ConnectCard";
@@ -34,6 +36,12 @@ export function Sidebar(props: {
         onSync={props.onSync}
         onSendDigest={props.onSendDigest}
       />
+      {props.profile.isAdmin && (
+        <Link href="/admin" className="btn w-full" title="Manage who can use Signal Inbox">
+          <ShieldCheck size={15} aria-hidden />
+          Admin console
+        </Link>
+      )}
     </aside>
   );
 }

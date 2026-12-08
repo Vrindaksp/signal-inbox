@@ -1,6 +1,8 @@
+import { assertSyncAllowed } from "./admin";
 import { decrypt } from "./crypto";
 import { getAccessToken, listRecentMessages } from "./google";
 import { HttpError } from "./http";
+import { logActivity } from "./repo/admin";
 import { saveDigests } from "./repo/digests";
 import { insertDetected } from "./repo/items";
 import { markSynced, type UserRecord } from "./repo/profiles";
@@ -21,6 +23,7 @@ export async function syncInbox(user: UserRecord): Promise<SyncResult> {
     throw new HttpError(400, "Connect Gmail & Calendar first.", "not_connected");
   }
 
+  await assertSyncAllowed(user);
   const accessToken = await getAccessToken(decrypt(user.googleRefreshTokenEnc));
   const [messages, rules] = await Promise.all([
     listRecentMessages(accessToken, { maxResults: 40, days: 7 }),
@@ -32,6 +35,14 @@ export async function syncInbox(user: UserRecord): Promise<SyncResult> {
     saveDigests(user.id, digests),
     insertDetected(user.id, deadlines),
     markSynced(user.id, { scanned: messages.length, tokens }),
+    logActivity({
+      kind: "sync",
+      userId: user.id,
+      actor: user.googleEmail ?? "",
+      action: "Synced inbox",
+      scanned: messages.length,
+      tokens,
+    }),
   ]);
   return { scanned: messages.length, deadlines: deadlines.length, dropped, tokens };
 }

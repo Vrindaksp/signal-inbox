@@ -2,6 +2,7 @@ import { createHmac } from "node:crypto";
 import { cookies } from "next/headers";
 import { safeEqual } from "./crypto";
 import { requireEnv } from "./env";
+import { HttpError } from "./http";
 import { createProfile, getUserById, type UserRecord } from "./repo/profiles";
 
 // Sessions are a signed cookie holding the profile id. A new visitor gets an
@@ -42,6 +43,9 @@ export async function requireUser(): Promise<UserRecord> {
   const id = await readSessionUserId();
   if (id) {
     const existing = await getUserById(id);
+    if (existing?.blockedAt) {
+      throw new HttpError(403, "Your access to Signal Inbox has been paused by your administrator.", "blocked");
+    }
     if (existing) return existing;
   }
   const created = await createProfile();

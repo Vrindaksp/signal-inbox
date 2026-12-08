@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarDays, CircleHelp, Mail, Sparkles, TriangleAlert } from "lucide-react";
+import { CalendarDays, CircleHelp, Mail, ShieldAlert, Sparkles, TriangleAlert } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, errorMessage } from "@/lib/api";
 import { flashElement } from "@/lib/dom";
@@ -36,6 +36,8 @@ const GOOGLE_ERRORS: Record<string, string> = {
     "Google did not grant offline access. Remove Signal Inbox at myaccount.google.com/permissions, then connect again.",
   config: "Google sign-in is not configured. Check the GOOGLE_* values in .env.local.",
   failed: "Could not connect Google. Please try again.",
+  blocked: "Your access to Signal Inbox has been paused by your administrator.",
+  domain: "Your organisation only allows certain email domains, and this Google account is not one of them.",
 };
 
 /** A "today at a glance" tile: a solid pastel when there is something to look at, a soft tint at zero. */
@@ -213,6 +215,25 @@ export function Dashboard() {
   // ── Render ───────────────────────────────────────────────────────────
   if (!data) {
     if (!dash.loadError) return <Skeleton />;
+    if (dash.loadBlocked) {
+      return (
+        <div className="grid min-h-screen place-items-center p-6">
+          <div className="card max-w-md p-6">
+            <div className="flex items-center gap-2">
+              <ShieldAlert size={18} aria-hidden className="text-danger" />
+              <h1 className="font-semibold">Your access is paused</h1>
+            </div>
+            <p className="mt-3 text-sm">
+              An administrator has paused your access to Signal Inbox. Nothing of yours was deleted. Ask them to
+              restore it and this page will work again.
+            </p>
+            <button type="button" className="btn mt-4" onClick={() => void dash.reload()}>
+              Check again
+            </button>
+          </div>
+        </div>
+      );
+    }
     return (
       <div className="grid min-h-screen place-items-center p-6">
         <div className="card max-w-md p-6">

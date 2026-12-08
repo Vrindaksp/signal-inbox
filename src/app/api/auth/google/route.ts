@@ -2,6 +2,7 @@ import { randomBytes } from "node:crypto";
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { appUrl } from "@/server/env";
+import { HttpError } from "@/server/http";
 import { buildAuthUrl, OAUTH_STATE_COOKIE } from "@/server/google";
 import { requireUser } from "@/server/session";
 
@@ -19,6 +20,7 @@ export async function GET() {
     });
     return NextResponse.redirect(buildAuthUrl(state));
   } catch (err) {
+    if (err instanceof HttpError && err.code === "blocked") return NextResponse.redirect(`${appUrl()}/?google=error&reason=blocked`);
     console.error("Could not start Google OAuth:", err);
     return NextResponse.redirect(`${appUrl()}/?google=error&reason=config`);
   }

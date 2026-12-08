@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { api, errorMessage } from "@/lib/api";
+import { api, ApiError, errorMessage } from "@/lib/api";
 import type {
   ActionItem,
   DashboardData,
@@ -33,6 +33,8 @@ const byRemindAt = (a: Reminder, b: Reminder) => a.remindAt.localeCompare(b.remi
 export function useDashboard(notify: Notify) {
   const [data, setData] = useState<DashboardData | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
+  /** An admin has paused this person's access. */
+  const [loadBlocked, setLoadBlocked] = useState(false);
   const [syncing, setSyncing] = useState(false);
   const [digestSending, setDigestSending] = useState(false);
 
@@ -42,8 +44,10 @@ export function useDashboard(notify: Notify) {
     try {
       setData(await api<DashboardData>("/api/dashboard"));
       setLoadError(null);
+      setLoadBlocked(false);
     } catch (err) {
       setLoadError(errorMessage(err));
+      setLoadBlocked(err instanceof ApiError && err.code === "blocked");
     }
   }, []);
 
@@ -255,6 +259,7 @@ export function useDashboard(notify: Notify) {
   return {
     data,
     loadError,
+    loadBlocked,
     reload: load,
     syncing,
     digestSending,

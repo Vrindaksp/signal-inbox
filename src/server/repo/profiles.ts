@@ -1,9 +1,12 @@
 import type { Profile, Theme } from "@/lib/types";
+import { isAdminEmail } from "../admin-access";
 import { db, isoOrNull, type Row } from "../db";
 
 /** A profile plus the encrypted Gmail refresh token. Never send this to the browser. */
 export interface UserRecord extends Profile {
   googleRefreshTokenEnc: string | null;
+  /** Set while an admin has paused this person's access. */
+  blockedAt: string | null;
 }
 
 function toUser(row: Row): UserRecord {
@@ -20,13 +23,16 @@ function toUser(row: Row): UserRecord {
     lastSyncedAt: isoOrNull(row.last_synced_at),
     lastSyncScanned: row.last_sync_scanned == null ? null : Number(row.last_sync_scanned),
     lastSyncTokens: row.last_sync_tokens == null ? null : Number(row.last_sync_tokens),
+    isAdmin: isAdminEmail(row.google_email),
     googleRefreshTokenEnc: row.google_refresh_token ?? null,
+    blockedAt: isoOrNull(row.blocked_at),
   };
 }
 
 export function toPublicProfile(user: UserRecord): Profile {
-  const { googleRefreshTokenEnc: _token, ...profile } = user;
+  const { googleRefreshTokenEnc: _token, blockedAt: _blocked, ...profile } = user;
   void _token;
+  void _blocked;
   return profile;
 }
 
@@ -101,4 +107,18 @@ export async function markSynced(id: string, usage: { scanned: number; tokens: n
       last_sync_scanned = ${usage.scanned},
       last_sync_tokens  = ${usage.tokens}
     where id = ${id}`;
+}
+
+/** Pause or restore someone's access. Their data is kept either way. */
+export async function setBlocked(id: string, blocked: boolean): Promise<void> {
+  await db()`
+    update user_profiles set
+      blocked_at = case when ${blocked}::boolean then coalesce(blocked_at, now()) else null end,
+      updated_at = now()
+    where id = ${id}`;
+}
+
+/** Delete a profile. Digests, deadlines, to-dos, reminders, notes and rules go with it (ON DELETE CASCADE). */
+export async function deleteProfile(id: string): Promise<void> {
+  await db()`delete from user_profiles where id = ${id}`;
 }

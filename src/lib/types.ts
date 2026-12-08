@@ -45,6 +45,8 @@ export interface Profile {
   /** Emails the last sync looked at, and the Gemini tokens it used (null before the first sync). */
   lastSyncScanned: number | null;
   lastSyncTokens: number | null;
+  /** True when this person's Google account is listed in the server's ADMIN_EMAILS. */
+  isAdmin: boolean;
 }
 
 /** A sender that contributed to a bucket's count. Only the address and display name are kept. */
@@ -127,4 +129,62 @@ export interface VoiceCommandResult {
   reminder?: Reminder;
   note?: Note;
   theme?: Theme;
+}
+
+// ── Admin ────────────────────────────────────────────────────────────────
+
+/** One person who has connected Gmail. Only who they are and how much they use the app. */
+export interface AdminPerson {
+  id: string;
+  name: string;
+  role: string;
+  email: string;
+  isAdmin: boolean;
+  isYou: boolean;
+  /** Paused by an admin: cannot use the app or reconnect Gmail. */
+  blocked: boolean;
+  joinedAt: string;
+  lastSyncedAt: string | null;
+  /** Emails the last sync looked at. */
+  lastSyncScanned: number | null;
+  syncs30d: number;
+  tokens30d: number;
+}
+
+export interface AdminSettings {
+  /** Lower-case domains such as "acme.com". Empty means any Google account may connect. */
+  allowedDomains: string[];
+  /** Gemini tokens one person may use for syncing in 30 days. Null means no limit. */
+  monthlyTokenLimit: number | null;
+}
+
+export type ActivityKind = "sync" | "connect" | "admin";
+
+export interface ActivityEntry {
+  id: string;
+  at: string;
+  kind: ActivityKind;
+  actor: string;
+  action: string;
+  subject: string;
+  scanned: number | null;
+  tokens: number | null;
+}
+
+export interface AdminOverview {
+  /** The server's ADMIN_EMAILS, for display. */
+  admins: string[];
+  totals: {
+    people: number;
+    activeThisWeek: number;
+    paused: number;
+    /** Browsers that opened the app but never connected Gmail. They hold no mail data. */
+    visitors: number;
+    syncs30d: number;
+    emailsRead30d: number;
+    tokens30d: number;
+  };
+  people: AdminPerson[];
+  settings: AdminSettings;
+  activity: ActivityEntry[];
 }

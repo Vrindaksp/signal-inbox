@@ -36,6 +36,13 @@ override the model.
   a bar opens that bucket.
 - **Ask:** "what's due this week?", "who emailed me?". Answered from a snapshot of the
   dashboard only; asking never changes anything.
+- **Admin console:** people named in `ADMIN_EMAILS` get an Admin console button in the sidebar
+  (`/admin`). It lists everyone who has connected Gmail with their last sync and 30-day usage
+  (syncs, emails looked at, Gemini tokens); lets an admin pause or restore a person, or remove one
+  (deletes everything stored about them and revokes their Gmail grant at Google); sets which email
+  domains may connect and a per-person 30-day token allowance; and keeps an activity log of
+  sign-ins, syncs and admin actions. An admin never sees anyone's email, digests, deadlines,
+  to-dos, reminders or notes.
 - **Keyboard:** `1`-`8` open a bucket, `B` plays the briefing, `C` opens the calendar, `T`
   opens the email templates, `?` opens the How it works panel (what Gemini does, what code does, what leaves your computer,
   what it can miss).
@@ -108,6 +115,16 @@ that encrypts the stored Gmail refresh token. **Rotating `SESSION_SECRET` signs 
 out and makes stored refresh tokens unreadable** (users would need to reconnect Gmail).
 Set a separate `TOKEN_ENCRYPTION_KEY` if you want to rotate sessions without that.
 
+### 6. Admins (optional)
+
+Set `ADMIN_EMAILS` to a comma-separated list of Google addresses, for example
+`ADMIN_EMAILS=ada@acme.com,sam@acme.com`. A person is an admin only after they connect that
+Google account (Google has verified the address), and the list lives on the server, so nobody
+can promote themselves from the browser. Leave it empty and there are no admins. Run
+`npm run db:migrate` once after upgrading: it adds the `blocked_at` column and the
+`org_settings` and `activity_log` tables. Until you do, sign-in and syncing keep working with no
+rules, and the admin page says the migration is missing.
+
 ## Deploy to Vercel
 
 1. Push the repo and import it in Vercel (framework preset: Next.js).
@@ -133,6 +150,7 @@ duration below that.
 | Ask | `src/server/ask.ts` | Builds a snapshot of the dashboard and has Gemini phrase an answer using only that. Read-only. |
 | Calendar | `src/components/CalendarView.tsx`, `src/lib/calendar.ts` | Pure date logic in the timezone saved on your profile; overlapping items sit side by side. |
 | Email templates | `src/lib/templates.ts`, `src/components/TemplatesView.tsx` | The catalog is plain data: each template has a subject and body with `{{key}}` blanks and a list of fields. Two pure functions fill them (a blank left empty shows as `[Label]`, and a name used in three places counts as one blank) and `composeLinks` builds the Gmail and `mailto:` draft links. Your name and role come from your profile. To add a template, add an entry to `TEMPLATES`; every `{{key}}` must be a field or one of `name`, `role`, `signature`. |
+| Admin | `src/server/admin.ts`, `src/server/admin-access.ts`, `src/server/repo/admin.ts`, `src/app/api/admin/**`, `src/components/AdminConsole.tsx` | Admin rights come from `ADMIN_EMAILS` (matched against the verified Google email), never from the database. A paused person gets a 403 `blocked` from every API route (`requireUser`) and cannot reconnect the same Google account with fresh cookies. The domain rule is checked when someone connects and again before every sync; admins always pass. The token allowance sums the Gemini tokens that sync used in the last 30 days (the `activity_log` table) and stops further syncs at the limit; it does not count briefings or voice commands. |
 | Voice | `src/server/voice.ts`, `src/hooks/useSpeech*.ts` | Gemini parses a command into `ADD_TODO`, `ADD_REMINDER`, `ADD_NOTE`, `SWITCH_THEME`, `READ_BRIEFING` or `ASK`; the server executes it. Speech uses `speechSynthesis` and `SpeechRecognition` with a typed fallback. |
 | Briefing | `src/server/briefing.ts` | Composed by Gemini, with a deterministic fallback if the call fails. |
 | Digest email | `src/server/digest-email.ts` | Sent through Resend; all content is HTML-escaped. |
@@ -140,8 +158,8 @@ duration below that.
 | Fonts | `src/app/layout.tsx` | Nunito Sans for text and DM Sans for headings and numerals, self-hosted through `@fontsource-variable` (no network call at build or run time). They are the closest open match to the reference picture's lettering, which is not a published typeface. |
 
 Database tables: `user_profiles`, `category_digests`, `action_items`, `calendar_reminders`,
-`quick_notes`, `sender_rules`. `npm run db:migrate` is safe to re-run on an existing database;
-it adds the newer columns and the `sender_rules` table without touching your data.
+`quick_notes`, `sender_rules`, `org_settings`, `activity_log`. `npm run db:migrate` is safe to
+re-run on an existing database; it adds the newer columns and tables without touching your data.
 
 ## Privacy
 
@@ -151,6 +169,9 @@ it adds the newer columns and the `sender_rules` table without touching your dat
   deadlines (with the source email's id, subject, sender and the one quoted phrase), your
   sender rules, and your own to-dos, reminders and notes. Email snippets and bodies are not
   stored. Only the last sync's size (emails read, Gemini tokens used) is kept.
+- The activity log (shown only to admins) holds counts and addresses: who connected, when each
+  sync ran, how many emails it looked at and how many Gemini tokens it used, and what each admin
+  did. It never holds email content. Removing a person deletes their sync and sign-in rows.
 - Questions you ask are answered from a snapshot of the dashboard (digests, deadlines, to-dos,
   reminders, notes), not from your mail.
 - The Gmail refresh token is encrypted at rest (AES-256-GCM).
