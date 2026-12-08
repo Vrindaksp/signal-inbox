@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarDays, CircleHelp, Mail, ShieldAlert, Sparkles, TriangleAlert } from "lucide-react";
+import { CalendarDays, CircleHelp, Mail, PlayCircle, ShieldAlert, Sparkles, TriangleAlert } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, errorMessage } from "@/lib/api";
 import { flashElement } from "@/lib/dom";
@@ -8,6 +8,7 @@ import { greetingFor } from "@/lib/format";
 import { hueClass, type Hue } from "@/lib/hues";
 import { computePulse } from "@/lib/pulse";
 import type { SearchHit } from "@/lib/search";
+import { shouldAutoOpenTour, TOUR_SEEN_KEY } from "@/lib/tour";
 import type { BucketId, VoiceCommandResult } from "@/lib/types";
 import { useDashboard } from "@/hooks/useDashboard";
 import { useShortcuts } from "@/hooks/useShortcuts";
@@ -26,6 +27,7 @@ import { TemplatesView } from "./TemplatesView";
 import { TodoCard } from "./TodoCard";
 import { ThemeSwitch, Toast } from "./ui";
 import { VoiceBar, type BriefingState } from "./VoiceBar";
+import { WelcomeTour } from "./WelcomeTour";
 
 /** What the OAuth callback reports in `?google=error&reason=...`. */
 const GOOGLE_ERRORS: Record<string, string> = {
@@ -105,6 +107,7 @@ export function Dashboard() {
   const [helpOpen, setHelpOpen] = useState(false);
   const [calendarOpen, setCalendarOpen] = useState(false);
   const [templatesOpen, setTemplatesOpen] = useState(false);
+  const [tourOpen, setTourOpen] = useState(false);
 
   // ── Coming back from Google's consent screen ─────────────────────────
   const syncAfterConnect = useRef(false);
@@ -164,12 +167,28 @@ export function Dashboard() {
     }
   }, [speaking, speak, stop, notify]);
 
-  // On dashboard open, if the profile asks for it.
+  // On dashboard open: the welcome tour the first time in this browser, otherwise the spoken
+  // briefing if the profile asks for it. The tour is never talked over by a briefing.
   const loaded = data !== null;
   const autoBriefing = data?.profile.autoBriefing;
   useEffect(() => {
     if (!loaded || autoBriefed.current) return;
     autoBriefed.current = true;
+    let seen: string | null = "private"; // storage is blocked: we cannot remember, so do not nag
+    try {
+      seen = localStorage.getItem(TOUR_SEEN_KEY);
+    } catch {
+      /* keep the default */
+    }
+    if (shouldAutoOpenTour(seen)) {
+      try {
+        localStorage.setItem(TOUR_SEEN_KEY, "1");
+      } catch {
+        /* not remembered: it was only going to open this once anyway */
+      }
+      setTourOpen(true);
+      return;
+    }
     if (autoBriefing) void runBriefing();
   }, [loaded, autoBriefing, runBriefing]);
 
@@ -314,6 +333,15 @@ export function Dashboard() {
             <button
               type="button"
               className="btn btn-icon"
+              onClick={() => setTourOpen(true)}
+              aria-label="Watch the 1-minute tour"
+              title="Watch the 1-minute tour"
+            >
+              <PlayCircle size={16} aria-hidden />
+            </button>
+            <button
+              type="button"
+              className="btn btn-icon"
               onClick={() => setHelpOpen(true)}
               aria-label="How it works and keyboard shortcuts"
               title="How it works (?)"
@@ -420,7 +448,16 @@ export function Dashboard() {
         onToggleTodo={(id, status) => void dash.setItemStatus(id, status)}
       />
       <TemplatesView open={templatesOpen} onClose={() => setTemplatesOpen(false)} profile={profile} notify={notify} />
-      <HowItWorks open={helpOpen} onClose={() => setHelpOpen(false)} profile={profile} />
+      <HowItWorks
+        open={helpOpen}
+        onClose={() => setHelpOpen(false)}
+        profile={profile}
+        onTour={() => {
+          setHelpOpen(false);
+          setTourOpen(true);
+        }}
+      />
+      <WelcomeTour open={tourOpen} onClose={() => setTourOpen(false)} connected={profile.googleConnected} />
       {toast && <Toast key={toast.id} message={toast.message} tone={toast.tone} />}
     </div>
   );

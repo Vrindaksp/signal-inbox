@@ -590,9 +590,144 @@ h3,
   animation: flash 1.6s ease-out;
 }
 
+/*
+ * Welcome tour. Every scene element starts after `--d` seconds (set inline) and holds its first frame
+ * until then (`both`). The resting style of each class is the finished picture, so when reduced motion
+ * turns the animations off, or the tour is paused on a later frame, nothing is left invisible.
+ */
+@keyframes tour-fill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+@keyframes tour-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+@keyframes tour-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.4) rotate(-8deg);
+  }
+  70% {
+    transform: scale(1.12) rotate(2deg);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes tour-wave {
+  0%,
+  100% {
+    transform: scaleY(0.25);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+@keyframes tour-type {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+@keyframes tour-mark {
+  from {
+    background-size: 0% 100%;
+  }
+  to {
+    background-size: 100% 100%;
+  }
+}
+@keyframes tour-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--danger) 55%, transparent);
+  }
+  50% {
+    box-shadow: 0 0 0 7px transparent;
+  }
+}
+@keyframes tour-ring {
+  from {
+    opacity: 0.7;
+    transform: scale(0.8);
+  }
+  to {
+    opacity: 0;
+    transform: scale(2.1);
+  }
+}
+@keyframes tour-press {
+  0%,
+  100% {
+    transform: none;
+  }
+  45% {
+    transform: scale(0.92);
+  }
+}
+.tour-fill {
+  animation: tour-fill linear forwards;
+}
+.tour-rise {
+  animation: tour-rise 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) var(--d, 0s) both;
+}
+.tour-pop {
+  animation: tour-pop 0.5s ease-out var(--d, 0s) both;
+}
+.tour-wave {
+  animation: tour-wave 0.9s ease-in-out var(--d, 0s) infinite;
+}
+.tour-type {
+  animation: tour-type 2.4s steps(34, end) var(--d, 0s) both;
+}
+.tour-mark {
+  color: inherit;
+  font-style: normal;
+  font-weight: 700;
+  border-radius: 0.3rem;
+  padding: 0 0.2rem;
+  background: linear-gradient(color-mix(in srgb, var(--hue) 45%, transparent), color-mix(in srgb, var(--hue) 45%, transparent)) no-repeat
+    left center / 100% 100%;
+  animation: tour-mark 0.9s ease-out var(--d, 0s) both;
+}
+.tour-pulse {
+  animation: tour-pulse 1.4s ease-out 1s infinite;
+}
+.tour-ring {
+  opacity: 0;
+  animation: tour-ring 1.6s ease-out var(--d, 0s) infinite;
+}
+.tour-press {
+  animation: tour-press 0.7s ease-in-out var(--d, 0s) both;
+}
+/* Pausing stops every moving part of the picture where it is. */
+.tour-paused,
+.tour-paused * {
+  animation-play-state: paused !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .mic-listening,
-  .flash {
+  .flash,
+  .tour-fill,
+  .tour-rise,
+  .tour-pop,
+  .tour-wave,
+  .tour-type,
+  .tour-mark,
+  .tour-pulse,
+  .tour-ring,
+  .tour-press {
     animation: none;
   }
   .btn {

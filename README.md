@@ -36,6 +36,19 @@ override the model.
   blanks next to a live preview, then copy it or open it as a draft in Gmail or your mail app.
   The wording is fixed text (no AI), nothing you type is saved or sent, and nothing is sent
   until you press Send in your own mail app.
+- **Emoji and stickers:** a smiley button beside the text boxes for notes, to-dos, reminders and
+  email templates. It opens a panel with searchable emoji (with a Recent row) and 20 stickers such
+  as "🔥 URGENT", "✅ DONE" and "🎉 THANK YOU!". A sticker is inserted as plain text, so it
+  survives copy, Gmail and Google Calendar. Everything goes in at the cursor (or over the selected
+  text) and never past a box's length limit. In a template, the button writes into whichever blank
+  you used last.
+- **Welcome tour:** the first time someone opens the dashboard in a browser, a 55-second animated
+  walkthrough plays (inbox sorting, deadlines with proof, week-old warnings, voice, templates and
+  stickers, the calendar, privacy). It is drawn in the page rather than played from a video file,
+  so it matches the theme, loads nothing extra and shows only made-up example mail. Pause, step
+  with the arrow keys, skip, or turn on narration (off by default). It is remembered per browser
+  (`si-tour-seen` in localStorage); the play button in the banner and the one in "How it works"
+  replay it. With reduced motion on, nothing moves and you step through it yourself.
 - **Today's pulse:** one plain-code sentence in the banner (no AI) on how busy things are,
   with four coloured stat tiles under it (priority, unread, deadlines, open to-dos).
 - **Inbox mix:** a bar chart of how the last sync split your inbox, one pill-shaped bar per
@@ -157,6 +170,8 @@ duration below that.
 | Sender rules | `src/server/repo/rules.ts`, `src/app/api/sender-rules` | "Always file this sender in X", applied by code after Gemini triages. Saving one re-runs the sync. |
 | Ask | `src/server/ask.ts` | Builds a snapshot of the dashboard and has Gemini phrase an answer using only that. Read-only. |
 | Calendar | `src/components/CalendarView.tsx`, `src/lib/calendar.ts` | Pure date logic in the timezone saved on your profile; overlapping items sit side by side. |
+| Emoji and stickers | `src/lib/emoji.ts`, `src/hooks/useTextInsert.ts`, `src/components/EmojiPicker.tsx` | `emoji.ts` is data plus three pure helpers (`searchEmoji`, `spliceAtSelection`, `pushRecent`); a sticker is text that ends in a space, which the splice spaces neatly against the words around it. `EmojiPicker` knows nothing about any text box: it hands the text to `onInsert`, which returns false when the box is full. The panel renders in a portal and Escape closes only the panel, so it works inside the templates dialog. Recent emoji are kept in localStorage (`si-emoji-recent`). |
+| Welcome tour | `src/lib/tour.ts`, `src/components/WelcomeTour.tsx`, `src/components/TourScenes.tsx` | `tour.ts` holds the seven scenes (caption, narration, length) and the one rule for when it opens by itself. Each scene is a small made-up picture built from the app's own classes and moved by CSS animations that start after a per-element delay; the progress bar is a CSS animation whose end advances the scene, and pausing pauses every animation. `prefers-reduced-motion` switches the animations off and turns the tour into a step-through. |
 | Email templates | `src/lib/templates.ts`, `src/components/TemplatesView.tsx` | The catalog is plain data: each template has a subject and body with `{{key}}` blanks and a list of fields. Two pure functions fill them (a blank left empty shows as `[Label]`, and a name used in three places counts as one blank) and `composeLinks` builds the Gmail and `mailto:` draft links. Your name and role come from your profile. To add a template, add an entry to `TEMPLATES`; every `{{key}}` must be a field or one of `name`, `role`, `signature`. |
 | Admin | `src/server/admin.ts`, `src/server/admin-access.ts`, `src/server/repo/admin.ts`, `src/app/api/admin/**`, `src/components/AdminConsole.tsx` | Admin rights come from `ADMIN_EMAILS` (matched against the verified Google email), never from the database. A paused person gets a 403 `blocked` from every API route (`requireUser`) and cannot reconnect the same Google account with fresh cookies. The domain rule is checked when someone connects and again before every sync; admins always pass. The token allowance sums the Gemini tokens that sync used in the last 30 days (the `activity_log` table) and stops further syncs at the limit; it does not count briefings or voice commands. |
 | Voice | `src/server/voice.ts`, `src/hooks/useSpeech*.ts` | Gemini parses a command into `ADD_TODO`, `ADD_REMINDER`, `ADD_NOTE`, `SWITCH_THEME`, `READ_BRIEFING` or `ASK`; the server executes it. Speech uses `speechSynthesis` and `SpeechRecognition` with a typed fallback. |

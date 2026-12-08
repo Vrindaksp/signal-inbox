@@ -1,6 +1,6 @@
 "use client";
 
-import { Bot, Cpu, Keyboard, ShieldCheck, TriangleAlert, X } from "lucide-react";
+import { Bot, Cpu, Keyboard, PlayCircle, ShieldCheck, TriangleAlert, X } from "lucide-react";
 import { useId, type ReactNode } from "react";
 import { useDialog } from "@/hooks/useDialog";
 import type { Profile } from "@/lib/types";
@@ -42,7 +42,18 @@ function List({ items }: { items: string[] }) {
  * "How it works": a slide-over that says what Gemini does, what plain code does, what leaves
  * the machine, and what the app cannot see. A modal dialog (see useDialog).
  */
-export function HowItWorks({ open, onClose, profile }: { open: boolean; onClose: () => void; profile: Profile }) {
+export function HowItWorks({
+  open,
+  onClose,
+  profile,
+  onTour,
+}: {
+  open: boolean;
+  onClose: () => void;
+  profile: Profile;
+  /** Close this panel and play the welcome tour. */
+  onTour: () => void;
+}) {
   const panel = useDialog(open, onClose);
   const titleId = useId();
 
@@ -73,6 +84,10 @@ export function HowItWorks({ open, onClose, profile }: { open: boolean; onClose:
         </div>
 
         <div className="flex-1 overflow-y-auto px-5 pb-6">
+          <button type="button" className="btn mb-5 w-full" onClick={onTour}>
+            <PlayCircle size={16} aria-hidden /> Watch the 1-minute tour
+          </button>
+
           <Section icon={<Bot size={15} />} title="What Gemini does">
             <List
               items={[
