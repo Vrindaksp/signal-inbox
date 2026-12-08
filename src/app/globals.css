@@ -108,6 +108,63 @@
   color: var(--ink);
 }
 
+/*
+ * The calendar's own colours, sampled from its reference picture: lavender page, white cards,
+ * slate-violet and lime event blocks, a dark plum for buttons and text. Put `cal` on the dialog
+ * and everything inside switches, in both themes. Text is a touch darker than the picture's
+ * white-on-lavender so it stays readable (>= 4.5:1).
+ */
+.cal {
+  --lime: #d0f96c;
+  --surface: #f4f3fb;
+  --surface-top: #ffffff;
+  --surface-bottom: #f4f3fb;
+  --inset: #ffffff;
+  --line: #cfcdea;
+  --ink: #2d2347;
+  --muted: #3b2c54;
+  --accent: #3b2c54;
+  --accent-strong: #3b2c54;
+  --accent-ink: #ffffff;
+  --accent-text: #3b2c54;
+  --hue-text-mix: 15%;
+  --tile-ink: #2d2347;
+  --hi: rgba(255, 255, 255, 0.6);
+  --lo: rgba(59, 44, 84, 0.35);
+  --shadow-card: 0 14px 34px -14px rgba(59, 44, 84, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+  --shadow-raised: 0 4px 10px -4px rgba(59, 44, 84, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.7);
+  --shadow-pressed: inset 1px 2px 4px rgba(59, 44, 84, 0.2), inset -1px -1px 3px rgba(255, 255, 255, 0.7);
+  color: var(--ink);
+}
+.cal-lav {
+  background: linear-gradient(145deg, #aeadd5, #9b9bcd);
+  border-color: rgba(255, 255, 255, 0.45);
+}
+/* White cards, raised, as in the picture (the default wells are recessed) */
+.cal .inset {
+  border-color: rgba(255, 255, 255, 0.8);
+  box-shadow: 0 8px 20px -10px rgba(59, 44, 84, 0.45);
+}
+/* The month picker is the one mid-lavender card */
+.cal .cal-tint {
+  --ink: #241a38;
+  --muted: #241a38;
+  background: #8f90be;
+  border-color: rgba(255, 255, 255, 0.3);
+  box-shadow: 0 8px 20px -10px rgba(59, 44, 84, 0.5);
+}
+.cal .cal-tint .btn {
+  --ink: #241a38;
+}
+.cal-lime {
+  background: var(--lime);
+  color: #241a38;
+}
+/* Event blocks: slate-violet, lime and pale lavender; the one red stays for overdue */
+.cal .hue-indigo { --hue: #8c8dbd; }
+.cal .hue-aqua { --hue: #d0f96c; }
+.cal .hue-teal { --hue: #aeadd5; }
+
 @theme inline {
   --color-canvas: var(--canvas);
   --color-surface: var(--surface);

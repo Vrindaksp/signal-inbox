@@ -21,7 +21,8 @@ override the model.
   dropped, and the sync tells you how many.
 - **Calendar:** click the calendar button (or press `C`) for a month picker, checklist and a
   daily, weekly or monthly view of your reminders, dated to-dos and detected deadlines. It
-  does not read the rest of your Google Calendar.
+  does not read the rest of your Google Calendar. It has its own lavender and lime palette
+  (the `.cal` scope in `src/app/globals.css`), the same in both themes.
 - **Today's pulse:** one plain-code sentence in the banner (no AI) on how busy things are.
 - **Ask:** "what's due this week?", "who emailed me?". Answered from a snapshot of the
   dashboard only; asking never changes anything.

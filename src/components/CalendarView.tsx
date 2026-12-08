@@ -124,7 +124,7 @@ function CalendarDialog({
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-        className="card relative flex h-[min(48rem,calc(100vh-1rem))] w-full max-w-6xl flex-col overflow-hidden p-4 outline-none sm:p-5"
+        className="card cal cal-lav relative flex h-[min(48rem,calc(100vh-1rem))] w-full max-w-6xl flex-col overflow-hidden p-4 outline-none sm:p-5"
       >
         {/* Header: title, view switch, add, close */}
         <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
@@ -385,7 +385,7 @@ function MiniMonth({
   const days = monthGrid(month);
   const week = new Set(weekDays);
   return (
-    <section className="inset p-3.5" aria-label="Month picker">
+    <section className="inset cal-tint p-3.5" aria-label="Month picker">
       <div className="mb-2 flex items-center justify-between">
         <h3 className="text-sm font-bold">{labelDay(month, { month: "long", year: "numeric" })}</h3>
         <div className="flex gap-1">
@@ -410,7 +410,7 @@ function MiniMonth({
           const inMonth = sameMonth(day, month);
           const inWeek = week.has(day) && !isSelected;
           const shape = isSelected
-            ? "rounded-full bg-accent text-accent-ink"
+            ? "cal-lime rounded-full"
             : inWeek
               ? "bg-[color-mix(in_srgb,var(--accent)_22%,transparent)]"
               : day === today
