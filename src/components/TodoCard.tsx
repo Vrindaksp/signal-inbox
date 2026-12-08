@@ -30,7 +30,7 @@ export function TodoCard({
 
   return (
     <section className="card p-5" aria-label="To-do list">
-      <CardHeader title="To-Do" count={openCount} icon={ListChecks} hue="mint" />
+      <CardHeader title="To-Do" count={openCount} icon={ListChecks} hue="teal" />
 
       <form onSubmit={submit} className="flex gap-2">
         <input

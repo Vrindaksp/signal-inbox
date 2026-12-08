@@ -1,15 +1,26 @@
 import { z } from "zod";
 import { oneLine } from "@/lib/format";
-import { BUCKETS, TRIAGE_BUCKETS, type BucketDigest, type BucketId, type TriageBucket } from "@/lib/types";
-import { generateStructured } from "./gemini";
+import {
+  BUCKETS,
+  TRIAGE_BUCKETS,
+  type BucketDigest,
+  type BucketId,
+  type SenderRule,
+  type SenderStat,
+  type TriageBucket,
+} from "@/lib/types";
+import { parseSender, quoteFound } from "./evidence";
+import { generateStructuredWithUsage } from "./gemini";
 import type { GmailMessage } from "./google";
 import type { DetectedInput } from "./repo/items";
 import type { UserRecord } from "./repo/profiles";
-import { describeNow, parseIso } from "./time";
+import { defaultTimeIfUnstated, describeNow, parseIso } from "./time";
 
 // One Gemini call per sync: file each email in a bucket, write a one-line
-// digest per bucket, and pull out work deadlines. Counts are computed here from
-// the per-email classification, never trusted from the model.
+// digest per bucket, and pull out work deadlines. Gemini reads and proposes;
+// this module decides. Counts come from the per-email filing (never from the
+// model), the user's sender rules and Gmail's SPAM label override the model, and
+// a deadline is kept only if the quote Gemini gives for it really is in the email.
 
 const TriageSchema = z.object({
   emails: z.array(z.object({ id: z.string(), bucket: z.enum(TRIAGE_BUCKETS) })),
@@ -29,6 +40,8 @@ const TriageSchema = z.object({
       title: z.string(),
       dueAt: z.string(),
       dueText: z.string(),
+      why: z.string(),
+      evidence: z.string(),
     }),
   ),
 });
@@ -45,6 +58,7 @@ BUCKETS: file every email in exactly one:
 - social: notifications from social networks and community platforms.
 - promotional: marketing, sales pitches, offers and coupons.
 - spam: unwanted or suspicious mail. Anything carrying the SPAM hint belongs here.
+If an email has a "fixedBucket" field, the user filed that sender themselves: use exactly that bucket and write the digests as if it belongs there.
 
 DIGESTS: write one line per bucket (at most 140 characters) saying what is in it. Be concrete: names, topics, numbers. No filler such as "You have". Use an empty string for a bucket with no emails. The "unread" digest summarises the emails carrying the UNREAD hint that are not spam (it is an overlay on the other buckets, not a separate bucket in "emails").
 
@@ -52,6 +66,8 @@ DEADLINES: list only emails where the user must do work or take an action by a s
 - title: a short imperative task, at most 80 characters (for example "Send Q4 budget to Dana").
 - dueAt: ISO 8601 with UTC offset when the email states or clearly implies a date. Resolve relative dates such as "by Friday" from the current time. If no time of day is given use 17:00 in the user's timezone. Empty string when there is no date.
 - dueText: the short phrase from the email that states the deadline, or an empty string.
+- why: one sentence of at most 100 characters saying why this needs the user (for example "Dana asked for sign-off before Friday").
+- evidence: a phrase COPIED character for character from that email's subject or snippet that shows the task or the date. Never paraphrase, translate or tidy it. If you cannot quote it, leave the deadline out.
 Return at most 12 deadlines. Skip anything that has no real action for the user.`;
 
 const RELEVANT_HINTS = new Set(["SPAM", "UNREAD", "IMPORTANT", "STARRED", "CATEGORY_PROMOTIONS", "CATEGORY_SOCIAL", "CATEGORY_UPDATES", "CATEGORY_FORUMS", "CATEGORY_PERSONAL"]);
@@ -66,18 +82,56 @@ function fallbackBucket(message: GmailMessage): TriageBucket {
   return "priority";
 }
 
+const NOISE_BUCKETS: ReadonlySet<TriageBucket> = new Set(["spam", "promotional", "social"]);
+const SENDERS_PER_BUCKET = 5;
+
+/** The biggest senders in a bucket. Senders the user pinned here always show, first. */
+function topSenders(
+  messages: GmailMessage[],
+  bucketOf: Map<string, TriageBucket>,
+  ruleOf: Map<string, TriageBucket>,
+  bucket: BucketId,
+): SenderStat[] {
+  const stats = new Map<string, SenderStat>();
+  for (const m of messages) {
+    const filed = bucketOf.get(m.id)!;
+    const inBucket = bucket === "unread" ? m.unread && filed !== "spam" : filed === bucket;
+    if (!inBucket) continue;
+    const { email, name } = parseSender(m.from);
+    const stat = stats.get(email) ?? { sender: email, name, count: 0 };
+    stat.count += 1;
+    stats.set(email, stat);
+  }
+  const pinned = (s: SenderStat) => (ruleOf.get(s.sender) === bucket ? 1 : 0);
+  return [...stats.values()]
+    .sort((a, b) => pinned(b) - pinned(a) || b.count - a.count || a.name.localeCompare(b.name))
+    .slice(0, SENDERS_PER_BUCKET);
+}
+
 export interface TriageResult {
   digests: BucketDigest[];
   deadlines: DetectedInput[];
+  /** Deadlines Gemini proposed that were thrown away because their quote is not in the email. */
+  dropped: number;
+  /** Gemini tokens the call used, if it reported them. */
+  tokens: number | null;
 }
 
-const NOISE_BUCKETS: ReadonlySet<TriageBucket> = new Set(["spam", "promotional", "social"]);
-
-export async function triageMessages(user: UserRecord, messages: GmailMessage[]): Promise<TriageResult> {
+export async function triageMessages(
+  user: UserRecord,
+  messages: GmailMessage[],
+  rules: SenderRule[] = [],
+): Promise<TriageResult> {
   if (messages.length === 0) {
-    return { digests: BUCKETS.map((bucket) => ({ bucket, count: 0, digest: "" })), deadlines: [] };
+    return {
+      digests: BUCKETS.map((bucket) => ({ bucket, count: 0, digest: "", senders: [] })),
+      deadlines: [],
+      dropped: 0,
+      tokens: 0,
+    };
   }
 
+  const ruleOf = new Map(rules.map((r) => [r.sender, r.bucket]));
   const now = describeNow(user.timezone);
   const prompt = JSON.stringify({
     now: `${now.weekday} ${now.localIso}`,
@@ -95,16 +149,22 @@ export async function triageMessages(user: UserRecord, messages: GmailMessage[])
       snippet: m.snippet,
       date: m.date,
       hints: m.labels.filter((label) => RELEVANT_HINTS.has(label)),
+      ...(ruleOf.has(parseSender(m.from).email) ? { fixedBucket: ruleOf.get(parseSender(m.from).email) } : {}),
     })),
   });
 
-  const result = await generateStructured({ system: SYSTEM, prompt, schema: TriageSchema });
+  const { data: result, tokens } = await generateStructuredWithUsage({ system: SYSTEM, prompt, schema: TriageSchema });
 
-  // Classification: model first, Gmail's SPAM label always wins, labels fill gaps.
+  // Filing, strongest first: Gmail's SPAM label, the user's sender rule, the model, then Gmail's own labels.
   const modelBucket = new Map(result.emails.map((e) => [e.id, e.bucket]));
   const bucketOf = new Map<string, TriageBucket>();
   for (const m of messages) {
-    bucketOf.set(m.id, m.labels.includes("SPAM") ? "spam" : (modelBucket.get(m.id) ?? fallbackBucket(m)));
+    bucketOf.set(
+      m.id,
+      m.labels.includes("SPAM")
+        ? "spam"
+        : (ruleOf.get(parseSender(m.from).email) ?? modelBucket.get(m.id) ?? fallbackBucket(m)),
+    );
   }
 
   const counts = Object.fromEntries(BUCKETS.map((b) => [b, 0])) as Record<BucketId, number>;
@@ -118,12 +178,14 @@ export async function triageMessages(user: UserRecord, messages: GmailMessage[])
     bucket,
     count: counts[bucket],
     digest: counts[bucket] === 0 ? "" : oneLine(result.digests[bucket], 160),
+    senders: topSenders(messages, bucketOf, ruleOf, bucket),
   }));
 
-  // Deadlines: valid email, real work bucket, de-duplicated.
+  // Deadlines: valid email, real work bucket, de-duplicated, and the quote must be in the email.
   const byId = new Map(messages.map((m) => [m.id, m]));
   const seen = new Set<string>();
   const deadlines: DetectedInput[] = [];
+  let dropped = 0;
   for (const d of result.deadlines) {
     const message = byId.get(d.emailId);
     const title = oneLine(d.title, 100);
@@ -131,16 +193,28 @@ export async function triageMessages(user: UserRecord, messages: GmailMessage[])
     const key = `${d.emailId}:${title.toLowerCase()}`;
     if (seen.has(key)) continue;
     seen.add(key);
+
+    // The quote must appear in the subject or snippet. The date phrase is an acceptable fallback quote.
+    const sources = [message.subject, message.snippet];
+    const evidence = [d.evidence, d.dueText].find((candidate) => candidate && quoteFound(candidate, sources));
+    if (!evidence) {
+      dropped += 1;
+      continue;
+    }
+
+    const due = parseIso(d.dueAt);
     deadlines.push({
       emailId: message.id,
       title,
-      dueAt: parseIso(d.dueAt)?.toISOString() ?? null,
+      dueAt: due ? defaultTimeIfUnstated(due, sources, user.timezone).toISOString() : null,
       dueText: oneLine(d.dueText, 80) || null,
       subject: message.subject,
       from: message.from,
+      why: oneLine(d.why, 120) || null,
+      evidence: oneLine(evidence, 200),
     });
     if (deadlines.length >= 12) break;
   }
 
-  return { digests, deadlines };
+  return { digests, deadlines, dropped, tokens };
 }

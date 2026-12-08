@@ -39,7 +39,7 @@ export function NotesCard({
 
   return (
     <section className="card p-5" aria-label="Quick notes">
-      <CardHeader title="Quick Notes" count={notes.length} icon={StickyNote} hue="violet" />
+      <CardHeader title="Quick Notes" count={notes.length} icon={StickyNote} hue="periwinkle" />
 
       <form onSubmit={submit} className="flex flex-col gap-2">
         <textarea

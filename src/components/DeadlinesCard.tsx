@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarCheck, CalendarClock, CalendarPlus, ListPlus, X } from "lucide-react";
+import { CalendarCheck, CalendarClock, CalendarPlus, ChevronRight, ListPlus, Quote, X } from "lucide-react";
 import { formatWhen, senderName } from "@/lib/format";
 import { hueClass } from "@/lib/hues";
 import type { ActionItem } from "@/lib/types";
@@ -10,8 +10,8 @@ function DueChip({ item }: { item: ActionItem }) {
   if (!item.dueAt) return <span className="chip">{item.dueText ? `Due: ${item.dueText}` : "No date found"}</span>;
   const msLeft = new Date(item.dueAt).getTime() - Date.now();
   const overdue = msLeft < 0;
-  // Red once it is late, amber inside 48 hours, calm sky blue otherwise.
-  const tone = overdue ? "chip-danger" : msLeft < 48 * 3_600_000 ? `chip-hue ${hueClass("amber")}` : `chip-hue ${hueClass("sky")}`;
+  // Red once it is late, strong blue inside 48 hours, pale blue otherwise.
+  const tone = overdue ? "chip-danger" : msLeft < 48 * 3_600_000 ? `chip-hue ${hueClass("cobalt")}` : `chip-hue ${hueClass("ice")}`;
   return (
     <span className={`chip ${tone}`}>
       {overdue ? "Overdue · " : "Due "}
@@ -36,7 +36,7 @@ export function DeadlinesCard({
 }) {
   return (
     <section className="card p-5" aria-label="Detected work deadlines">
-      <CardHeader title="Detected Work Deadlines" count={deadlines.length} icon={CalendarClock} hue="orange" />
+      <CardHeader title="Detected Work Deadlines" count={deadlines.length} icon={CalendarClock} hue="cobalt" />
 
       {deadlines.length === 0 ? (
         <EmptyHint>
@@ -54,6 +54,7 @@ export function DeadlinesCard({
             >
               <div className="min-w-0 flex-1">
                 <p className="text-sm leading-snug font-semibold">{item.title}</p>
+                {item.why && <p className="mt-0.5 text-xs leading-snug text-muted">{item.why}</p>}
                 <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1">
                   <DueChip item={item} />
                   {(item.sourceFrom || item.sourceSubject) && (
@@ -64,6 +65,23 @@ export function DeadlinesCard({
                     </span>
                   )}
                 </div>
+                {item.evidence && (
+                  <details className="group mt-2 text-xs">
+                    <summary className="inline-flex cursor-pointer list-none items-center gap-1 rounded-md font-semibold text-accent-text select-none [&::-webkit-details-marker]:hidden">
+                      <ChevronRight size={13} aria-hidden className="transition-transform group-open:rotate-90" />
+                      Show source
+                    </summary>
+                    <blockquote className="mt-1.5 flex gap-2 rounded-xl border-l-2 border-accent-strong bg-surface px-3 py-2 leading-snug">
+                      <Quote size={12} aria-hidden className="mt-0.5 shrink-0 text-muted" />
+                      <span>
+                        <span className="font-medium">&ldquo;{item.evidence}&rdquo;</span>
+                        <span className="mt-1 block text-muted">
+                          Copied from the email&apos;s subject or preview, so you can check it yourself.
+                        </span>
+                      </span>
+                    </blockquote>
+                  </details>
+                )}
               </div>
 
               <div className="flex shrink-0 items-center gap-2">
@@ -72,7 +90,7 @@ export function DeadlinesCard({
                   Move to To-Do
                 </button>
                 {item.onCalendar ? (
-                  <span className={`chip chip-hue ${hueClass("sky")} h-8 px-2.5`} title="Already on your calendar">
+                  <span className={`chip chip-hue ${hueClass("aqua")} h-8 px-2.5`} title="Already on your calendar">
                     <CalendarCheck size={14} aria-hidden />
                     On calendar
                   </span>

@@ -4,7 +4,30 @@ An email dashboard that shows signal instead of a raw inbox. Gemini triages your
 7 days of mail into buckets (Priority, My Team, HR, Unread, Newsletter, Social,
 Promotional, Spam), writes a one-line digest for each, and pulls out work deadlines you
 can move to a to-do list or your calendar in one click. A voice bar reads a briefing
-aloud and takes spoken or typed commands.
+aloud and takes spoken or typed commands, and answers questions about your dashboard
+("what's due this week?").
+
+Gemini proposes and plain code decides: counts come from where each email was filed, a
+deadline is kept only if its quote really appears in the email, and your own sender rules
+override the model.
+
+## What you can do
+
+- **Triage:** eight buckets with live counts and a one-line digest each. Click a sender
+  chip under the digest to file that sender somewhere else for good (Gmail's own Spam label
+  still wins).
+- **Deadlines with proof:** each detected deadline says why it needs you and has a
+  "Show source" quote copied from the email. A deadline whose quote is not in the email is
+  dropped, and the sync tells you how many.
+- **Calendar:** click the calendar button (or press `C`) for a month picker, checklist and a
+  daily, weekly or monthly view of your reminders, dated to-dos and detected deadlines. It
+  does not read the rest of your Google Calendar.
+- **Today's pulse:** one plain-code sentence in the banner (no AI) on how busy things are.
+- **Ask:** "what's due this week?", "who emailed me?". Answered from a snapshot of the
+  dashboard only; asking never changes anything.
+- **Keyboard:** `1`-`8` open a bucket, `B` plays the briefing, `C` opens the calendar, `?`
+  opens the How it works panel (what Gemini does, what code does, what leaves your computer,
+  what it can miss).
 
 Stack: Next.js 15 (App Router) · TypeScript · Tailwind CSS v4 · Gemini (`@google/genai`)
 · Neon PostgreSQL (`@neondatabase/serverless`) · Google OAuth (Gmail read-only +
@@ -21,7 +44,10 @@ npm run db:migrate              # creates the tables in Neon (safe to re-run)
 npm run dev                     # http://localhost:3000
 ```
 
-Other scripts: `npm run typecheck`, `npm run build`, `npm start`.
+Other scripts: `npm run typecheck`, `npm run build`, `npm start`, and
+`npm run check:keys`, which tells you in a few seconds which of the Gemini key, database and
+session secret are set and working (it never prints a secret). `GET /api/health` reports the
+same for a running server.
 
 ## Setup
 
@@ -89,23 +115,32 @@ duration below that.
 | --- | --- | --- |
 | Sessions | `src/server/session.ts` | No password login. An HMAC-signed `si_session` cookie holds a profile id. Signing in with Google links to a profile by verified email, so the same profile is restored on another device. |
 | OAuth | `src/server/google.ts`, `src/app/api/auth/google/**` | Plain REST. `access_type=offline` + `prompt=consent` to get a refresh token. A single-use `si_oauth_state` cookie guards against CSRF. |
-| Gmail sync | `src/server/sync.ts`, `triage.ts` | Fetches **metadata only** (sender, subject, snippet, labels) for `newer_than:7d`, then makes **one** Gemini call. Counts are computed server-side from the per-email classification; Gmail's SPAM label always wins. |
-| Deadlines | `src/server/repo/items.ts` | A unique index on `(user, email, title)` plus `on conflict do nothing` means a re-sync never resurrects an item you moved or dismissed. |
-| Voice | `src/server/voice.ts`, `src/hooks/useSpeech*.ts` | Gemini parses a command into `ADD_TODO`, `ADD_REMINDER`, `ADD_NOTE`, `SWITCH_THEME` or `READ_BRIEFING`; the server executes it. Speech uses `speechSynthesis` and `SpeechRecognition` with a typed fallback. |
+| Gmail sync | `src/server/sync.ts`, `triage.ts` | Fetches **metadata only** (sender, subject, snippet, labels) for the newest 40 messages from `newer_than:7d` (inbox and spam), then makes **one** Gemini call. Counts are computed server-side from the per-email classification. Order of authority: Gmail's SPAM label, then your sender rule, then Gemini, then a label fallback. The browser's timezone is sent with each sync so deadline times resolve in the right zone. |
+| Evidence | `src/server/evidence.ts` | Gemini must quote the phrase that justifies a deadline. Code checks the quote appears in the email's subject or preview and drops the deadline if not. If an email gives a date but no time of day, code sets 17:00 local. |
+| Deadlines | `src/server/repo/items.ts` | Per scanned email: if you already acted on it, nothing new is stored; otherwise new deadlines update the undecided ones in place (ids and the "on calendar" flag survive), because Gemini rewords titles between syncs. |
+| Sender rules | `src/server/repo/rules.ts`, `src/app/api/sender-rules` | "Always file this sender in X", applied by code after Gemini triages. Saving one re-runs the sync. |
+| Ask | `src/server/ask.ts` | Builds a snapshot of the dashboard and has Gemini phrase an answer using only that. Read-only. |
+| Calendar | `src/components/CalendarView.tsx`, `src/lib/calendar.ts` | Pure date logic in the timezone saved on your profile; overlapping items sit side by side. |
+| Voice | `src/server/voice.ts`, `src/hooks/useSpeech*.ts` | Gemini parses a command into `ADD_TODO`, `ADD_REMINDER`, `ADD_NOTE`, `SWITCH_THEME`, `READ_BRIEFING` or `ASK`; the server executes it. Speech uses `speechSynthesis` and `SpeechRecognition` with a typed fallback. |
 | Briefing | `src/server/briefing.ts` | Composed by Gemini, with a deterministic fallback if the call fails. |
 | Digest email | `src/server/digest-email.ts` | Sent through Resend; all content is HTML-escaped. |
-| Styling | `src/app/globals.css` | A small set of "clay" tokens and component classes. Themes are CSS variables toggled by a `dark` class on `<html>`. Mint is the brand accent; eight supporting hues (`--rose` … `--stone`) colour each bucket, card header and deadline chip. Put `hue hue-<name>` on an element and `.tile-soft`, `.tile-hue`, `.chip-hue`, `.count-hue` and `.card-wash` inside it pick the colour up. Bucket-to-hue mapping lives in `src/lib/hues.ts`. |
+| Styling | `src/app/globals.css` | A small set of "clay" tokens and component classes. The palette was sampled from a reference dashboard picture: steel-blue canvas and cards, navy sidebar and banner (the `navy` scope), a teal accent, and eight chart colours (`--cobalt` … `--steel`) that colour each bucket, card header and deadline chip. Themes are CSS variables toggled by a `dark` class on `<html>` (Steel by day, Navy by night; Navy is derived from the picture's navy, not sampled). Put `hue hue-<name>` on an element and `.tile-soft`, `.tile-hue`, `.chip-hue`, `.count-hue` and `.card-wash` inside it pick the colour up. Bucket-to-hue mapping lives in `src/lib/hues.ts`. |
+| Fonts | `src/app/layout.tsx` | Nunito Sans for text and DM Sans for headings and numerals, self-hosted through `@fontsource-variable` (no network call at build or run time). They are the closest open match to the reference picture's lettering, which is not a published typeface. |
 
 Database tables: `user_profiles`, `category_digests`, `action_items`, `calendar_reminders`,
-`quick_notes`.
+`quick_notes`, `sender_rules`. `npm run db:migrate` is safe to re-run on an existing database;
+it adds the newer columns and the `sender_rules` table without touching your data.
 
 ## Privacy
 
 - Email **subjects, senders and snippets** are sent to the Gemini API for triage. Bodies
   are not fetched. Don't connect a mailbox you aren't comfortable sending to Gemini.
-- Stored in Neon: bucket counts and one-line digests, detected deadlines (with the source
-  email's id, subject and sender), and your own to-dos, reminders and notes. Email
-  snippets and bodies are not stored.
+- Stored in Neon: bucket counts, one-line digests and each bucket's top sender names, detected
+  deadlines (with the source email's id, subject, sender and the one quoted phrase), your
+  sender rules, and your own to-dos, reminders and notes. Email snippets and bodies are not
+  stored. Only the last sync's size (emails read, Gemini tokens used) is kept.
+- Questions you ask are answered from a snapshot of the dashboard (digests, deadlines, to-dos,
+  reminders, notes), not from your mail.
 - The Gmail refresh token is encrypted at rest (AES-256-GCM).
 
 ## Notes
@@ -114,6 +149,12 @@ Database tables: `user_profiles`, `category_digests`, `action_items`, `calendar_
   Application Control on the machine this was built on. You can try upgrading to 16 on
   your own machine.
 - **TypeScript is pinned to 5.x** for the same compatibility reason.
+- Only the newest 40 emails from the last 7 days are triaged, from sender, subject and a
+  short preview. A date buried deep in a long message can be missed, and Gemini can file
+  something in the wrong bucket (that is what sender chips are for).
+- Gmail, Google sign-in, Resend and Neon were exercised against local stand-ins (105 API
+  checks). Gemini was exercised for real. Do a first run with your own Google account before
+  relying on it.
 - Speech recognition needs a browser that supports `SpeechRecognition` (Chrome, Edge,
   Safari). Elsewhere the mic button is disabled and the text box still works.
 - Browsers block audio until the page has had a click or key press, so the automatic

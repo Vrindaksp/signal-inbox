@@ -4,85 +4,108 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /*
- * Design language: soft "clay" surfaces. Light comes from the top left, so every
- * raised thing has a bright edge on that side and a soft shadow on the other
- * (--hi / --lo), and every well (inputs, list rows) is the same shadow inverted.
- * Mint-seafoam is the brand accent (buttons, toggles, focus). Eight supporting hues
- * (the --rose … --stone tokens) give each bucket and card its own colour; they appear
- * only on small things (icon tiles, counts, chips, a corner wash), never as page fills.
+ * Design language: frosted steel-blue "clay", taken from the reference dashboard.
+ * Every colour below was sampled from that picture (canvas, card, navy panels, the teal
+ * button, the tile and chart colours), with three small adjustments for legibility that
+ * are marked "adjusted". Light comes from the top left, so every raised thing has a bright
+ * edge on that side and a soft shadow on the other (--hi / --lo), and every well (inputs,
+ * list rows) is the same shadow inverted.
+ *
+ * Two scopes: the page (Steel by day, Navy by night) and `.navy`, the picture's dark navy
+ * panels (sidebar, greeting banner), which always use light text on navy.
+ * Eight chart-colour hues (--cobalt … --steel) give each bucket and card its own colour;
+ * they appear on small things (icon tiles, counts, chips, a corner wash), never as page fills.
  */
 
-/* ── Alabaster (light) ────────────────────────────────────────────── */
+/* ── Steel (light): the picture's mid-tone blue-grey ──────────────── */
 :root {
-  --canvas: #e8e6df;
-  --surface: #f4f3ee;
-  --surface-top: #faf9f6;
-  --surface-bottom: #eeede7;
-  --inset: #e6e4dd;
-  --line: #dedbd2;
-  --ink: #1e2b2e;
-  --muted: #5a6764;
-  --accent: #8edecc; /* mint fill */
-  --accent-strong: #62c9b0;
-  --accent-ink: #0a3d31; /* text on a mint fill */
-  --accent-text: #0b7058; /* mint-toned text and focus ring on a surface */
-  --danger: #b4443a;
-  --warn: #8a6410;
+  --canvas: #859aa8; /* page gutter */
+  --surface: #a1b5c1;
+  --surface-top: #a6b9c5; /* card, top edge */
+  --surface-bottom: #9db1be; /* card, lower edge (adjusted: the picture's #8ca1ae is too dark for body text) */
+  --inset: #b3c4cf; /* wells are lighter than the card so muted text stays readable in them (adjusted) */
+  --line: #7e93a2;
+  --ink: #1d2e3a;
+  --muted: #263a53;
+  --accent: #38707e; /* the teal button */
+  --accent-strong: #2b5e6e;
+  --accent-ink: #eaf3f7; /* text on a teal fill */
+  --accent-text: #17414d; /* teal-toned text and focus ring on a surface */
+  --danger: #6b1a14; /* not in the picture: errors need a red, kept dark enough to read */
 
-  /* Supporting hues. How much of the hue survives in text on a tint (see .hue). */
-  --mint: #4fcfae;
-  --rose: #e8607a;
-  --sky: #4a92e6;
-  --violet: #8f74e6;
-  --amber: #e8a61f;
-  --teal: #27b7c9;
-  --pink: #d95fb4;
-  --orange: #ef8a3b;
-  --stone: #7f8c9b;
-  --hue-text-mix: 40%;
+  /* Chart colours sampled from the bars, donut and stat tiles. */
+  --cobalt: #42779d;
+  --teal: #66a0a6;
+  --aqua: #7fbfcf;
+  --periwinkle: #768aa9;
+  --indigo: #4f5889;
+  --moss: #547d7f;
+  --ice: #abc8d6;
+  --steel: #738491;
+  --alert: #b3463c; /* not in the picture: overdue only */
+  --hue-text-mix: 15%; /* how much of the hue survives in text on a tint (keeps >= 4.5:1) */
   --tile-ink: #14212a; /* icon colour on a solid hue tile */
 
-  --hi: rgba(255, 255, 255, 0.95);
-  --lo: rgba(112, 102, 84, 0.3);
-  --glow: rgba(142, 222, 204, 0.3);
-  --glow-2: rgba(255, 255, 255, 0.6);
-  --glow-3: rgba(143, 116, 230, 0.16);
+  --hi: rgba(255, 255, 255, 0.42);
+  --lo: rgba(21, 40, 58, 0.4);
+  --glow: rgba(127, 191, 207, 0.4);
+  --glow-2: rgba(255, 255, 255, 0.16);
+  --glow-3: rgba(118, 138, 169, 0.28);
 
-  --shadow-card: -5px -5px 14px var(--hi), 8px 10px 22px -8px var(--lo), inset 0 1px 0 rgba(255, 255, 255, 0.9);
-  --shadow-raised: -2px -2px 6px var(--hi), 3px 4px 10px -3px var(--lo), inset 0 1px 0 rgba(255, 255, 255, 0.85);
-  --shadow-pressed: inset 2px 3px 6px color-mix(in srgb, var(--lo) 80%, transparent), inset -2px -2px 5px var(--hi);
+  --shadow-card: -5px -5px 14px var(--hi), 8px 10px 22px -8px var(--lo), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+  --shadow-raised: -2px -2px 6px var(--hi), 3px 4px 10px -3px var(--lo), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  --shadow-pressed: inset 2px 3px 6px color-mix(in srgb, var(--lo) 70%, transparent), inset -2px -2px 5px var(--hi);
   color-scheme: light;
 }
 
-/* ── Slate (dark): blue-slate rather than black ───────────────────── */
+/* ── Navy (dark): the picture's navy, used for the whole page at night ── */
 .dark {
-  --canvas: #152029;
-  --surface: #1f2d3a;
-  --surface-top: #25374a;
-  --surface-bottom: #1b2935;
-  --inset: #16222d;
-  --line: #2d4153;
-  --ink: #e6eef2;
-  --muted: #9bb0bd;
-  --accent: #77e3c6;
-  --accent-strong: #52c9a8;
-  --accent-ink: #05281f;
-  --accent-text: #86edd0;
-  --danger: #ff9488;
-  --warn: #f0c25c;
+  --canvas: #111d29; /* deeper than the picture's navy so panels still read as raised (derived) */
+  --surface: #23384f;
+  --surface-top: #2b435c;
+  --surface-bottom: #23384f; /* the picture's sidebar navy */
+  --inset: #1b2e43;
+  --line: #3a536c;
+  --ink: #ccdde8; /* the picture's light text */
+  --muted: #9aaec6; /* the picture's muted text */
+  --accent-text: #7fbfcf;
+  --accent-strong: #66a0a6;
+  --danger: #f0a39b;
+  --hue-text-mix: 22%;
+  --tile-ink: #14212a;
 
-  --hue-text-mix: 50%;
-
-  --hi: rgba(255, 255, 255, 0.07);
-  --lo: rgba(3, 9, 15, 0.75);
-  --glow: rgba(88, 190, 171, 0.2);
-  --glow-2: rgba(70, 110, 150, 0.2);
-  --glow-3: rgba(124, 104, 224, 0.2);
+  --hi: rgba(255, 255, 255, 0.06);
+  --lo: rgba(3, 9, 15, 0.7);
+  --glow: rgba(56, 112, 126, 0.3);
+  --glow-2: rgba(70, 100, 140, 0.18);
+  --glow-3: rgba(79, 88, 137, 0.26);
 
   --shadow-card: -4px -4px 12px var(--hi), 8px 12px 24px -8px var(--lo), inset 0 1px 0 rgba(255, 255, 255, 0.07);
   --shadow-raised: -2px -2px 6px var(--hi), 4px 5px 12px -3px var(--lo), inset 0 1px 0 rgba(255, 255, 255, 0.09);
   --shadow-pressed: inset 2px 3px 7px var(--lo), inset -2px -2px 5px var(--hi);
   color-scheme: dark;
+}
+
+/* ── Navy panels: the picture's sidebar and banner, in both themes ── */
+.navy {
+  --surface: #23384f;
+  --surface-top: #2a4259;
+  --surface-bottom: #23384f;
+  --inset: #1b2e43;
+  --line: #3b546d;
+  --ink: #ccdde8;
+  --muted: #9aaec6;
+  --accent-text: #7fbfcf;
+  --accent-strong: #66a0a6;
+  --danger: #f0a39b;
+  --hue-text-mix: 22%;
+
+  --hi: rgba(255, 255, 255, 0.06);
+  --lo: rgba(3, 9, 15, 0.65);
+  --shadow-card: -4px -4px 12px var(--hi), 8px 12px 24px -8px var(--lo), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  --shadow-raised: -2px -2px 6px var(--hi), 4px 5px 12px -3px var(--lo), inset 0 1px 0 rgba(255, 255, 255, 0.09);
+  --shadow-pressed: inset 2px 3px 7px var(--lo), inset -2px -2px 5px var(--hi);
+  color: var(--ink);
 }
 
 @theme inline {
@@ -97,8 +120,13 @@
   --color-accent-ink: var(--accent-ink);
   --color-accent-text: var(--accent-text);
   --color-danger: var(--danger);
+  /* Nunito Sans for text and headings, DM Sans for the big numerals: the closest open
+     matches to the picture's rounded humanist lettering. Self-hosted via @fontsource. */
   --font-sans:
-    ui-sans-serif, system-ui, -apple-system, "Segoe UI Variable Text", "Segoe UI", Roboto, "Helvetica Neue", Arial,
+    "Nunito Sans Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI Variable Text", "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, sans-serif;
+  --font-display:
+    "DM Sans Variable", "Nunito Sans Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial,
     sans-serif;
 }
 
@@ -114,6 +142,14 @@ body {
     radial-gradient(44rem 26rem at 100% 0%, var(--glow-2), transparent 70%),
     radial-gradient(52rem 24rem at 60% 112%, var(--glow-3), transparent 70%);
   background-attachment: fixed;
+}
+
+/* Headings and the big numerals use the display face. */
+h1,
+h2,
+h3,
+.font-display {
+  font-family: var(--font-display);
 }
 
 /* In the base layer so a component can still opt out (e.g. an input inside a pill
@@ -138,13 +174,26 @@ body {
     border-radius: 1.5rem;
     box-shadow: var(--shadow-card);
   }
-  /* The greeting card: the same clay with a wash of mint fading into sky */
+  /* The picture's dark navy panels. Add `navy` too: it switches the tokens to light-on-navy. */
+  .panel-navy {
+    background: linear-gradient(180deg, #23384f, #1d3147);
+    border: 1px solid rgba(204, 221, 232, 0.1);
+    border-radius: 1.75rem;
+    box-shadow: var(--shadow-card);
+  }
+  /* Inside a navy panel the cards are flat sections, as in the picture's sidebar. */
+  .navy .card {
+    background: rgba(255, 255, 255, 0.035);
+    border: 1px solid rgba(204, 221, 232, 0.09);
+    box-shadow: none;
+  }
+  /* The greeting banner: the picture's hero gradient with a faint teal glow top right. */
   .card-hero {
-    background: linear-gradient(
-      135deg,
-      color-mix(in srgb, var(--accent) 26%, var(--surface-top)),
-      color-mix(in srgb, var(--sky) 11%, var(--surface-bottom)) 80%
-    );
+    background:
+      radial-gradient(26rem 12rem at 100% 0%, rgba(102, 160, 166, 0.22), transparent 70%),
+      linear-gradient(135deg, #2e4558, #263a53);
+    border-color: rgba(204, 221, 232, 0.12);
+    box-shadow: var(--shadow-card);
   }
 
   /*
@@ -152,15 +201,15 @@ body {
    * reads --hue picks it up. The derived values are defined here, on the same
    * element, so they resolve against that element's --hue.
    */
-  .hue-mint { --hue: var(--mint); }
-  .hue-rose { --hue: var(--rose); }
-  .hue-sky { --hue: var(--sky); }
-  .hue-violet { --hue: var(--violet); }
-  .hue-amber { --hue: var(--amber); }
+  .hue-cobalt { --hue: var(--cobalt); }
   .hue-teal { --hue: var(--teal); }
-  .hue-pink { --hue: var(--pink); }
-  .hue-orange { --hue: var(--orange); }
-  .hue-stone { --hue: var(--stone); }
+  .hue-aqua { --hue: var(--aqua); }
+  .hue-periwinkle { --hue: var(--periwinkle); }
+  .hue-indigo { --hue: var(--indigo); --tile-ink: #f1f7fa; }
+  .hue-moss { --hue: var(--moss); }
+  .hue-ice { --hue: var(--ice); }
+  .hue-steel { --hue: var(--steel); }
+  .hue-alert { --hue: var(--alert); --tile-ink: #f1f7fa; }
   .hue {
     --hue-soft: color-mix(in srgb, var(--hue) 20%, var(--surface-top));
     --hue-soft-2: color-mix(in srgb, var(--hue) 12%, var(--surface-bottom));
@@ -186,7 +235,7 @@ body {
     flex-shrink: 0;
     border-radius: 0.75rem;
     border: 1px solid color-mix(in srgb, var(--hue) 75%, black);
-    background: linear-gradient(145deg, color-mix(in srgb, var(--hue) 58%, white), var(--hue));
+    background: linear-gradient(145deg, color-mix(in srgb, var(--hue) 78%, white), var(--hue));
     color: var(--tile-ink);
     box-shadow: var(--shadow-raised);
   }
@@ -311,7 +360,7 @@ body {
     box-shadow: var(--shadow-raised);
   }
 
-  /* Segmented control: an inset track with a raised mint thumb */
+  /* Segmented control: an inset track with a raised teal thumb */
   .segmented {
     display: inline-flex;
     gap: 0.125rem;
@@ -342,15 +391,17 @@ body {
     box-shadow: var(--shadow-raised);
   }
 
-  /* The selected item in a list: a raised pill tinted with its hue (mint by default) */
+  /* The selected item in a list: the picture's pale-blue pill with dark text */
   .nav-active {
-    background: linear-gradient(
-      180deg,
-      color-mix(in srgb, var(--hue, var(--accent)) 30%, var(--surface-top)),
-      color-mix(in srgb, var(--hue, var(--accent)) 18%, var(--surface-bottom))
-    );
-    border: 1px solid color-mix(in srgb, var(--hue, var(--accent-strong)) 50%, transparent);
+    --ink: #1d2e3a;
+    --muted: #263a53;
+    --surface-top: #bcd3df; /* so the hue tints on it derive from the pale pill, not from navy */
+    --surface-bottom: #a3bdcc;
+    --hue-text-mix: 15%;
+    background: linear-gradient(180deg, #bcd3df, #a3bdcc);
+    border: 1px solid rgba(255, 255, 255, 0.35);
     box-shadow: var(--shadow-raised);
+    color: var(--ink);
   }
 
   .eyebrow {

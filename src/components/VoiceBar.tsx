@@ -103,8 +103,8 @@ export function VoiceBar({
           </>
         ) : (
           <span>
-            Try &ldquo;remind me to call Sam tomorrow at 4pm&rdquo;, &ldquo;add a to-do to send the Q4 report&rdquo;, or
-            &ldquo;switch to dark&rdquo;.
+            Try &ldquo;remind me to call Sam tomorrow at 4pm&rdquo;, &ldquo;add a to-do to send the Q4 report&rdquo;, or ask
+            &ldquo;what&apos;s due this week?&rdquo;
           </span>
         )}
       </p>

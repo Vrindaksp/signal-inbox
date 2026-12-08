@@ -4,6 +4,11 @@ import { CalendarCheck, Loader2, Mail, RefreshCw, Send } from "lucide-react";
 import { formatRelative } from "@/lib/format";
 import type { Profile } from "@/lib/types";
 
+/** 18432 becomes "18.4k". */
+function formatTokens(n: number): string {
+  return n >= 1000 ? `${(n / 1000).toFixed(1)}k` : String(n);
+}
+
 export function ConnectCard({
   profile,
   syncing,
@@ -42,6 +47,15 @@ export function ConnectCard({
           <p className="mt-0.5 text-xs text-muted">
             {profile.lastSyncedAt ? `Synced ${formatRelative(profile.lastSyncedAt)}` : "Not synced yet"}
           </p>
+          {profile.lastSyncScanned !== null && (
+            <p
+              className="mt-0.5 text-xs text-muted"
+              title="Only sender, subject, date and a short preview are read. Never the full message."
+            >
+              Last sync read {profile.lastSyncScanned} email{profile.lastSyncScanned === 1 ? "" : "s"}
+              {profile.lastSyncTokens ? ` · ${formatTokens(profile.lastSyncTokens)} Gemini tokens` : ""}
+            </p>
+          )}
         </div>
       </div>
       <div className="mt-4 grid grid-cols-2 gap-2">

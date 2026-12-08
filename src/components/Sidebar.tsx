@@ -17,7 +17,7 @@ export function Sidebar(props: {
   onSendDigest: () => void;
 }) {
   return (
-    <aside className="flex flex-col gap-4 lg:sticky lg:top-5 lg:max-h-[calc(100vh-2.5rem)] lg:overflow-y-auto lg:pr-1">
+    <aside className="navy panel-navy flex flex-col gap-3.5 p-3.5 lg:sticky lg:top-5 lg:max-h-[calc(100vh-2.5rem)] lg:overflow-y-auto">
       <div className="flex items-center gap-2.5 px-1">
         <span aria-hidden className="tile-icon !h-9 !w-9 !rounded-xl">
           <span className="h-2.5 w-2.5 rounded-full bg-accent-ink" />

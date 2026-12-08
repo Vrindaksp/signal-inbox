@@ -1,6 +1,6 @@
 "use client";
 
-import { BellRing, CalendarCheck, Plus, Trash2, X } from "lucide-react";
+import { BellRing, CalendarCheck, CalendarDays, Plus, Trash2, X } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { formatWhen } from "@/lib/format";
 import type { Reminder } from "@/lib/types";
@@ -18,10 +18,12 @@ export function RemindersCard({
   reminders,
   onAdd,
   onDelete,
+  onOpenCalendar,
 }: {
   reminders: Reminder[];
   onAdd: (title: string, remindAt: string) => void;
   onDelete: (id: string) => void;
+  onOpenCalendar: () => void;
 }) {
   const [adding, setAdding] = useState(false);
   const [title, setTitle] = useState("");
@@ -43,20 +45,31 @@ export function RemindersCard({
         title="Calendar Reminders"
         count={reminders.length}
         icon={BellRing}
-        hue="sky"
+        hue="aqua"
         action={
-          <button
-            type="button"
-            className="btn btn-quiet btn-icon !p-1.5"
-            aria-label={adding ? "Cancel new reminder" : "Add a reminder"}
-            aria-expanded={adding}
-            onClick={() => {
-              setAdding((v) => !v);
-              setWhen(defaultWhen());
-            }}
-          >
-            {adding ? <X size={16} aria-hidden /> : <Plus size={16} aria-hidden />}
-          </button>
+          <div className="flex items-center gap-0.5">
+            <button
+              type="button"
+              className="btn btn-quiet btn-icon !p-1.5"
+              aria-label="Open the calendar"
+              title="Open the calendar (C)"
+              onClick={onOpenCalendar}
+            >
+              <CalendarDays size={16} aria-hidden />
+            </button>
+            <button
+              type="button"
+              className="btn btn-quiet btn-icon !p-1.5"
+              aria-label={adding ? "Cancel new reminder" : "Add a reminder"}
+              aria-expanded={adding}
+              onClick={() => {
+                setAdding((v) => !v);
+                setWhen(defaultWhen());
+              }}
+            >
+              {adding ? <X size={16} aria-hidden /> : <Plus size={16} aria-hidden />}
+            </button>
+          </div>
         }
       />
 

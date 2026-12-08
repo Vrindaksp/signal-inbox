@@ -40,11 +40,11 @@ export function Toggle({
   );
 }
 
-/** Alabaster / Slate as a segmented control. */
+/** Steel / Navy as a segmented control. */
 export function ThemeSwitch({ theme, onChange }: { theme: Theme; onChange: (next: Theme) => void }) {
   const options: { value: Theme; label: string; Icon: typeof Sun }[] = [
-    { value: "light", label: "Alabaster", Icon: Sun },
-    { value: "dark", label: "Slate", Icon: Moon },
+    { value: "light", label: "Steel", Icon: Sun },
+    { value: "dark", label: "Navy", Icon: Moon },
   ];
   return (
     <div role="radiogroup" aria-label="Theme" className="segmented shrink-0">

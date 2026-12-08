@@ -42,12 +42,31 @@ export interface Profile {
   googleEmail: string | null;
   googleConnected: boolean;
   lastSyncedAt: string | null;
+  /** Emails the last sync looked at, and the Gemini tokens it used (null before the first sync). */
+  lastSyncScanned: number | null;
+  lastSyncTokens: number | null;
+}
+
+/** A sender that contributed to a bucket's count. Only the address and display name are kept. */
+export interface SenderStat {
+  /** Lower-cased email address: the key a sender rule is stored under. */
+  sender: string;
+  name: string;
+  count: number;
 }
 
 export interface BucketDigest {
   bucket: BucketId;
   count: number;
   digest: string;
+  /** Biggest senders in this bucket, so the user can correct the filing. */
+  senders: SenderStat[];
+}
+
+/** "Always file mail from this sender in this bucket." Applied by code after Gemini triages. */
+export interface SenderRule {
+  sender: string;
+  bucket: TriageBucket;
 }
 
 export interface ActionItem {
@@ -58,6 +77,10 @@ export interface ActionItem {
   dueText: string | null;
   sourceSubject: string | null;
   sourceFrom: string | null;
+  /** Why Gemini thinks this needs the user, in a sentence (detected deadlines only). */
+  why: string | null;
+  /** A phrase copied from the email that states the task or date; verified before it is stored. */
+  evidence: string | null;
   onCalendar: boolean;
   createdAt: string;
 }
@@ -84,6 +107,7 @@ export interface DashboardData {
   todos: ActionItem[];
   reminders: Reminder[];
   notes: Note[];
+  senderRules: SenderRule[];
 }
 
 export type VoiceIntent =
@@ -92,6 +116,7 @@ export type VoiceIntent =
   | "ADD_NOTE"
   | "SWITCH_THEME"
   | "READ_BRIEFING"
+  | "ASK"
   | "UNKNOWN";
 
 export interface VoiceCommandResult {

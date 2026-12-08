@@ -11,9 +11,12 @@
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
-    "db:migrate": "node --env-file=.env.local scripts/migrate.mjs"
+    "db:migrate": "node --env-file=.env.local scripts/migrate.mjs",
+    "check:keys": "node --env-file=.env.local scripts/check-keys.mjs"
   },
   "dependencies": {
+    "@fontsource-variable/dm-sans": "^5.3.1",
+    "@fontsource-variable/nunito-sans": "^5.3.1",
     "@google/genai": "^3.8.0",
     "@neondatabase/serverless": "^1.2.2",
     "lucide-react": "^1.89.0",

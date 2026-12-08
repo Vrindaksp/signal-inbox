@@ -18,6 +18,8 @@ function toUser(row: Row): UserRecord {
     googleEmail: row.google_email ?? null,
     googleConnected: Boolean(row.google_refresh_token),
     lastSyncedAt: isoOrNull(row.last_synced_at),
+    lastSyncScanned: row.last_sync_scanned == null ? null : Number(row.last_sync_scanned),
+    lastSyncTokens: row.last_sync_tokens == null ? null : Number(row.last_sync_tokens),
     googleRefreshTokenEnc: row.google_refresh_token ?? null,
   };
 }
@@ -91,6 +93,12 @@ export async function connectGoogle(id: string, conn: GoogleConnection): Promise
   return toUser(rows[0]);
 }
 
-export async function markSynced(id: string): Promise<void> {
-  await db()`update user_profiles set last_synced_at = now() where id = ${id}`;
+/** Record that a sync finished, with how many emails it read and how many Gemini tokens it used. */
+export async function markSynced(id: string, usage: { scanned: number; tokens: number | null }): Promise<void> {
+  await db()`
+    update user_profiles set
+      last_synced_at    = now(),
+      last_sync_scanned = ${usage.scanned},
+      last_sync_tokens  = ${usage.tokens}
+    where id = ${id}`;
 }

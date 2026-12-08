@@ -1,17 +1,21 @@
 "use client";
 
-import { Sparkles, TriangleAlert } from "lucide-react";
+import { CalendarDays, CircleHelp, Sparkles, TriangleAlert } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, errorMessage } from "@/lib/api";
 import { flashElement } from "@/lib/dom";
 import { greetingFor } from "@/lib/format";
 import { hueClass, type Hue } from "@/lib/hues";
+import { computePulse } from "@/lib/pulse";
 import type { SearchHit } from "@/lib/search";
 import type { BucketId, VoiceCommandResult } from "@/lib/types";
 import { useDashboard } from "@/hooks/useDashboard";
+import { useShortcuts } from "@/hooks/useShortcuts";
 import { useSpeech } from "@/hooks/useSpeech";
 import { BucketDigestCard } from "./BucketDigestCard";
+import { CalendarView } from "./CalendarView";
 import { DeadlinesCard } from "./DeadlinesCard";
+import { HowItWorks } from "./HowItWorks";
 import { NotesCard } from "./NotesCard";
 import { RemindersCard } from "./RemindersCard";
 import { SearchBar } from "./SearchBar";
@@ -88,6 +92,8 @@ export function Dashboard() {
   const [reply, setReply] = useState<string | null>(null);
   const [briefingLoading, setBriefingLoading] = useState(false);
   const [commandBusy, setCommandBusy] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
+  const [calendarOpen, setCalendarOpen] = useState(false);
 
   // ── Coming back from Google's consent screen ─────────────────────────
   const syncAfterConnect = useRef(false);
@@ -184,6 +190,17 @@ export function Dashboard() {
     }
   }, []);
 
+  // ── Keyboard shortcuts: 1-8 pick a bucket, B plays the briefing, ? opens the guide ──
+  useShortcuts({
+    onBucket: (index) => {
+      const target = data?.buckets[index];
+      if (target) setActiveBucket(target.bucket);
+    },
+    onBriefing: () => void runBriefing(),
+    onCalendar: () => setCalendarOpen(true),
+    onHelp: () => setHelpOpen(true),
+  });
+
   // ── Render ───────────────────────────────────────────────────────────
   if (!data) {
     if (!dash.loadError) return <Skeleton />;
@@ -211,6 +228,7 @@ export function Dashboard() {
   const briefingState: BriefingState = briefingLoading ? "loading" : speaking ? "speaking" : "idle";
   const today = new Intl.DateTimeFormat("en-US", { weekday: "long", month: "long", day: "numeric" }).format(new Date());
   const countOf = (id: BucketId) => data.buckets.find((b) => b.bucket === id)?.count ?? 0;
+  const pulse = computePulse(data);
   const glance = {
     priority: countOf("priority"),
     unread: countOf("unread"),
@@ -221,28 +239,59 @@ export function Dashboard() {
   return (
     <div className="mx-auto grid max-w-[1500px] gap-5 p-4 lg:grid-cols-[17.5rem_minmax(0,1fr)] lg:p-5 xl:grid-cols-[17.5rem_minmax(0,1fr)_21rem]">
       <main className="order-1 flex min-w-0 flex-col gap-4 lg:col-start-2 lg:row-start-1">
-        <header className="card card-hero flex flex-wrap items-start gap-x-4 gap-y-3 p-5">
+        <header className="navy card card-hero flex flex-wrap items-start gap-x-4 gap-y-3 p-5">
           <span className="tile-icon" aria-hidden>
             <Sparkles size={22} />
           </span>
           <div className="min-w-0 flex-1 basis-56">
-            <h1 className="text-2xl leading-tight font-bold tracking-tight">
+            <h1 className="text-3xl leading-tight font-bold tracking-tight">
               {greetingFor(new Date().getHours())}
               {profile.name ? `, ${profile.name}` : ""}
             </h1>
             <p className="text-sm text-muted">{today}</p>
+            <p className={`${hueClass(pulse.hue)} mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm`}>
+              <span className="chip chip-hue" title="A plain-code summary of today. No AI involved.">
+                {pulse.label}
+              </span>
+              <span>{pulse.line}</span>
+            </p>
+            {pulse.next && (
+              <p className="mt-1 text-xs text-muted">
+                <span className="font-semibold">Next up:</span> {pulse.next}
+              </p>
+            )}
             <ul className="mt-3 flex flex-wrap gap-1.5" aria-label="Today at a glance">
-              <li className={glanceChip(glance.priority, "rose")}>{glance.priority} priority</li>
-              <li className={glanceChip(glance.unread, "amber")}>{glance.unread} unread</li>
-              <li className={glanceChip(glance.deadlines, "orange")}>
+              <li className={glanceChip(glance.priority, "cobalt")}>{glance.priority} priority</li>
+              <li className={glanceChip(glance.unread, "aqua")}>{glance.unread} unread</li>
+              <li className={glanceChip(glance.deadlines, "periwinkle")}>
                 {glance.deadlines} deadline{glance.deadlines === 1 ? "" : "s"}
               </li>
-              <li className={glanceChip(glance.openTodos, "mint")}>
+              <li className={glanceChip(glance.openTodos, "teal")}>
                 {glance.openTodos} open to-do{glance.openTodos === 1 ? "" : "s"}
               </li>
             </ul>
           </div>
-          <ThemeSwitch theme={profile.theme} onChange={(theme) => void updateProfile({ theme })} />
+          <div className="flex shrink-0 items-center gap-2">
+            <button
+              type="button"
+              className="btn btn-icon"
+              onClick={() => setCalendarOpen(true)}
+              aria-label="Open the calendar"
+              title="Open the calendar (C)"
+            >
+              <CalendarDays size={16} aria-hidden />
+            </button>
+            <button
+              type="button"
+              className="btn btn-icon"
+              onClick={() => setHelpOpen(true)}
+              aria-label="How it works and keyboard shortcuts"
+              title="How it works (?)"
+            >
+              <CircleHelp size={16} aria-hidden />
+            </button>
+            <ThemeSwitch theme={profile.theme} onChange={(theme) => void updateProfile({ theme })} />
+          </div>
         </header>
 
         <SearchBar data={data} onPick={pickSearchHit} />
@@ -254,7 +303,14 @@ export function Dashboard() {
           onCommand={runCommand}
           onBriefing={() => void runBriefing()}
         />
-        <BucketDigestCard bucket={bucket} profile={profile} syncing={dash.syncing} onSync={() => void sync()} />
+        <BucketDigestCard
+          bucket={bucket}
+          profile={profile}
+          syncing={dash.syncing}
+          senderRules={data.senderRules}
+          onSync={() => void sync()}
+          onRule={(sender, target) => void dash.setSenderRule(sender, target)}
+        />
         <DeadlinesCard
           deadlines={data.deadlines}
           connected={profile.googleConnected}
@@ -290,6 +346,7 @@ export function Dashboard() {
           reminders={data.reminders}
           onAdd={(title, at) => void dash.addReminder(title, at)}
           onDelete={(id) => void dash.deleteReminder(id)}
+          onOpenCalendar={() => setCalendarOpen(true)}
         />
         <div className="md:col-span-2 xl:col-span-1">
           <NotesCard
@@ -300,6 +357,16 @@ export function Dashboard() {
         </div>
       </aside>
 
+      <CalendarView
+        open={calendarOpen}
+        onClose={() => setCalendarOpen(false)}
+        data={data}
+        onAddReminder={(title, at) => void dash.addReminder(title, at)}
+        onDeleteReminder={(id) => void dash.deleteReminder(id)}
+        onMoveToTodo={(id) => void dash.setItemStatus(id, "todo")}
+        onToggleTodo={(id, status) => void dash.setItemStatus(id, status)}
+      />
+      <HowItWorks open={helpOpen} onClose={() => setHelpOpen(false)} profile={profile} />
       {toast && <Toast key={toast.id} message={toast.message} tone={toast.tone} />}
     </div>
   );

@@ -1,6 +1,9 @@
 -- Signal Inbox schema. Safe to run repeatedly (idempotent).
 -- Run with: npm run db:migrate
 
+-- New columns and tables are added with ALTER ... IF NOT EXISTS at the bottom, so
+-- upgrading an existing database is the same command as creating a new one.
+
 CREATE TABLE IF NOT EXISTS user_profiles (
   id                   uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   name                 text        NOT NULL DEFAULT '',
@@ -66,3 +69,26 @@ CREATE TABLE IF NOT EXISTS quick_notes (
   created_at timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS quick_notes_user_idx ON quick_notes (user_id, created_at DESC);
+
+-- ── Layer two: evidence, sender rules, usage ─────────────────────────────
+
+-- Why a deadline was flagged, and the phrase copied from the email that proves it.
+ALTER TABLE action_items ADD COLUMN IF NOT EXISTS why      text;
+ALTER TABLE action_items ADD COLUMN IF NOT EXISTS evidence text;
+
+-- The biggest senders in each bucket, as [{sender, name, count}], so they can be re-filed.
+ALTER TABLE category_digests ADD COLUMN IF NOT EXISTS senders jsonb NOT NULL DEFAULT '[]'::jsonb;
+
+-- What the last sync looked at and how many Gemini tokens it used.
+ALTER TABLE user_profiles ADD COLUMN IF NOT EXISTS last_sync_scanned integer;
+ALTER TABLE user_profiles ADD COLUMN IF NOT EXISTS last_sync_tokens  integer;
+
+-- "Always file mail from this sender here." Applied by code after Gemini triages.
+CREATE TABLE IF NOT EXISTS sender_rules (
+  user_id    uuid        NOT NULL REFERENCES user_profiles(id) ON DELETE CASCADE,
+  sender     text        NOT NULL,                                -- lower-cased email address
+  bucket     text        NOT NULL CHECK (bucket IN
+               ('priority', 'team', 'hr', 'newsletter', 'social', 'promotional', 'spam')),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (user_id, sender)
+);

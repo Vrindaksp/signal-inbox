@@ -8,6 +8,8 @@ import type {
   Note,
   Profile,
   Reminder,
+  SenderRule,
+  TriageBucket,
   VoiceCommandResult,
 } from "@/lib/types";
 
@@ -76,15 +78,18 @@ export function useDashboard(notify: Notify) {
   const sync = useCallback(async () => {
     setSyncing(true);
     await attempt(async () => {
-      const res = await api<{ scanned: number; deadlines: number; dashboard: DashboardData }>("/api/gmail/sync", {
-        method: "POST",
-        body: {},
-      });
+      const res = await api<{ scanned: number; deadlines: number; dropped: number; dashboard: DashboardData }>(
+        "/api/gmail/sync",
+        { method: "POST", body: { timezone: Intl.DateTimeFormat().resolvedOptions().timeZone } },
+      );
       setData(res.dashboard);
+      const dropped = res.dropped
+        ? ` Skipped ${res.dropped} possible deadline${res.dropped === 1 ? "" : "s"} that could not be matched to the email text.`
+        : "";
       notify(
         res.scanned === 0
           ? "Synced. No recent mail to triage."
-          : `Triaged ${res.scanned} recent emails${res.deadlines ? `, found ${res.deadlines} deadline${res.deadlines === 1 ? "" : "s"}` : ""}.`,
+          : `Triaged ${res.scanned} recent emails${res.deadlines ? `, found ${res.deadlines} deadline${res.deadlines === 1 ? "" : "s"}` : ""}.${dropped}`,
       );
     });
     setSyncing(false);
@@ -177,6 +182,34 @@ export function useDashboard(notify: Notify) {
     [attempt, update],
   );
 
+  /**
+   * "Always file this sender in <bucket>" (or null to go back to automatic). The rule is saved first,
+   * then the inbox is re-triaged so the counts and digests reflect it.
+   */
+  const setSenderRule = useCallback(
+    async (sender: string, bucket: TriageBucket | null) => {
+      let saved = false;
+      await attempt(async () => {
+        if (bucket) {
+          const { rules } = await api<{ rules: SenderRule[] }>("/api/sender-rules", { body: { sender, bucket } });
+          update((d) => ({ ...d, senderRules: rules }));
+        } else {
+          const { rules } = await api<{ rules: SenderRule[] }>(
+            `/api/sender-rules?sender=${encodeURIComponent(sender)}`,
+            { method: "DELETE" },
+          );
+          update((d) => ({ ...d, senderRules: rules }));
+        }
+        saved = true;
+      });
+      if (saved) {
+        notify(bucket ? "Saved. Re-triaging with your rule…" : "Back to automatic. Re-triaging…");
+        await sync();
+      }
+    },
+    [attempt, notify, sync, update],
+  );
+
   const addNote = useCallback(
     (content: string) =>
       attempt(async () => {
@@ -236,6 +269,7 @@ export function useDashboard(notify: Notify) {
     deleteReminder,
     addNote,
     deleteNote,
+    setSenderRule,
     applyVoiceResult,
   };
 }

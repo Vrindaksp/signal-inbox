@@ -55,6 +55,15 @@ export async function generateStructured<S extends z.ZodType>(opts: {
   prompt: string;
   schema: S;
 }): Promise<z.infer<S>> {
+  return (await generateStructuredWithUsage(opts)).data;
+}
+
+/** Like generateStructured, and also reports the tokens the call used (null if Gemini did not say). */
+export async function generateStructuredWithUsage<S extends z.ZodType>(opts: {
+  system: string;
+  prompt: string;
+  schema: S;
+}): Promise<{ data: z.infer<S>; tokens: number | null }> {
   const { $schema: _ignored, ...jsonSchema } = z.toJSONSchema(opts.schema) as Record<string, unknown>;
   void _ignored;
   const response = await generate(
@@ -80,7 +89,7 @@ export async function generateStructured<S extends z.ZodType>(opts: {
     console.error("Gemini response failed validation", parsed.error.issues);
     throw new HttpError(502, "Gemini returned an unexpected response shape.", "gemini_bad_shape");
   }
-  return parsed.data;
+  return { data: parsed.data, tokens: response.usageMetadata?.totalTokenCount ?? null };
 }
 
 /** Ask Gemini for plain text. */
