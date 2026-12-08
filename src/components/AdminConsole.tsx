@@ -355,21 +355,6 @@ export function AdminConsole() {
         </div>
       );
     }
-    if (failure.code === "needs_google") {
-      return (
-        <Notice
-          title="Connect Google to see the admin view"
-          action={
-            <a href="/api/auth/google" className="btn btn-accent">
-              Connect Gmail &amp; Calendar
-            </a>
-          }
-        >
-          <p>The admin view is open to everyone who has connected a Google account. You haven&apos;t yet in this browser.</p>
-          <p className="text-muted">Gmail access is read-only. You come straight back to your dashboard afterwards.</p>
-        </Notice>
-      );
-    }
     if (failure.code === "not_admin" || failure.status === 403) {
       return (
         <Notice title="Admins only">

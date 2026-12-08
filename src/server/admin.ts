@@ -41,11 +41,8 @@ export async function requireAdmin(): Promise<UserRecord> {
 /** The signed-in person, if they may look at the admin console: an admin or a view-only reviewer. */
 export async function requireAdminViewer(): Promise<UserRecord> {
   const user = await requireUser();
+  // With ADMIN_VIEWER_EMAILS=* this includes visitors who never connected Google (see loadOverview's masking).
   if (!user.canViewAdmin) throw new HttpError(403, "Only admins can open this page.", "not_admin");
-  // Access is tied to a Google account Google has verified, so a browser that never connected sees nothing.
-  if (!user.googleEmail) {
-    throw new HttpError(403, "Connect your Google account first, then come back to see the admin view.", "needs_google");
-  }
   return user;
 }
 
@@ -101,13 +98,21 @@ export async function loadOverview(viewer: UserRecord): Promise<AdminOverview> {
   ]);
   const now = Date.now();
   const readOnly = !viewer.isAdmin;
-  // Reviewers see who is using the app and how much, but not other people's addresses.
+  // Reviewers see who is using the app and how much, but not other people's addresses. Visitors who
+  // never connected Google (only possible with ADMIN_VIEWER_EMAILS=*) also see names shortened.
   const own = (viewer.googleEmail ?? "").toLowerCase();
+  const anonymous = !viewer.googleEmail;
+  const shortName = (name: string) => {
+    if (!anonymous) return name;
+    const [first, ...rest] = name.trim().split(/\s+/);
+    return rest.length ? `${first} ${rest[rest.length - 1][0]}.` : (first ?? "");
+  };
   const hide = (text: string) => (readOnly ? maskEmail(text) : text);
   const hideAddress = (email: string) => (readOnly && email.toLowerCase() !== own ? maskEmail(email) : email);
+  const hideActor = (actor: string) => (actor === own && !anonymous ? actor : actor.includes("@") ? hide(actor) : shortName(actor));
   return {
     admins: adminEmails().map(hideAddress),
-    viewers: everyoneCanView() ? ["everyone who signs in"] : viewerEmails().map(hideAddress),
+    viewers: everyoneCanView() ? ["everyone"] : viewerEmails().map(hideAddress),
     readOnly,
     totals: {
       people: people.length,
@@ -118,10 +123,10 @@ export async function loadOverview(viewer: UserRecord): Promise<AdminOverview> {
       emailsRead30d: usage.emails,
       tokens30d: usage.tokens,
     },
-    people: readOnly ? people.map((p) => ({ ...p, email: hideAddress(p.email) })) : people,
+    people: readOnly ? people.map((p) => ({ ...p, name: shortName(p.name), email: hideAddress(p.email) })) : people,
     settings,
     activity: readOnly
-      ? activity.map((a) => ({ ...a, actor: a.actor === own ? a.actor : hide(a.actor), subject: hide(a.subject) }))
+      ? activity.map((a) => ({ ...a, actor: hideActor(a.actor), subject: hide(a.subject) }))
       : activity,
   };
 }

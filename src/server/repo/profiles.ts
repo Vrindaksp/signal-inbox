@@ -24,7 +24,7 @@ function toUser(row: Row): UserRecord {
     lastSyncScanned: row.last_sync_scanned == null ? null : Number(row.last_sync_scanned),
     lastSyncTokens: row.last_sync_tokens == null ? null : Number(row.last_sync_tokens),
     isAdmin: isAdminEmail(row.google_email),
-    // With ADMIN_VIEWER_EMAILS=* everyone gets the switch; the console still asks them to connect Google first.
+    // With ADMIN_VIEWER_EMAILS=* everyone gets the switch, signed in or not.
     canViewAdmin: isAdminEmail(row.google_email) || isViewerEmail(row.google_email) || everyoneCanView(),
     googleRefreshTokenEnc: row.google_refresh_token ?? null,
     blockedAt: isoOrNull(row.blocked_at),

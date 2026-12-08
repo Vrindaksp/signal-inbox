@@ -159,8 +159,9 @@ same page with no Pause, Remove or Save buttons; the server refuses those change
 (every write route still needs a full admin). They see what admins see there: the names and
 usage of everyone who has connected, with other people's addresses partly hidden
 (`v•••@acme.com`), never any email content. Someone on both lists is a full admin. Set
-`ADMIN_VIEWER_EMAILS=*` to let everyone who signs in look at the console in this view-only mode,
-for example while you collect feedback; it does not exempt anyone from the domain rule.
+`ADMIN_VIEWER_EMAILS=*` to let anyone with the link look at the console in this view-only mode,
+for example while you collect feedback, without connecting Google first. Visitors who have not
+connected also see names shortened ("Vrinda G."). It does not exempt anyone from the domain rule.
 
 ## Deploy to Vercel
 
