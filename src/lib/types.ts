@@ -47,6 +47,8 @@ export interface Profile {
   lastSyncTokens: number | null;
   /** True when this person's Google account is listed in the server's ADMIN_EMAILS. */
   isAdmin: boolean;
+  /** True for admins and for view-only reviewers (ADMIN_VIEWER_EMAILS): may open the admin console. */
+  canViewAdmin: boolean;
 }
 
 /** A sender that contributed to a bucket's count. Only the address and display name are kept. */
@@ -154,6 +156,8 @@ export interface AdminPerson {
   role: string;
   email: string;
   isAdmin: boolean;
+  /** A view-only reviewer (ADMIN_VIEWER_EMAILS). */
+  isViewer: boolean;
   isYou: boolean;
   /** Paused by an admin: cannot use the app or reconnect Gmail. */
   blocked: boolean;
@@ -188,6 +192,10 @@ export interface ActivityEntry {
 export interface AdminOverview {
   /** The server's ADMIN_EMAILS, for display. */
   admins: string[];
+  /** The server's ADMIN_VIEWER_EMAILS (view-only reviewers), for display. */
+  viewers: string[];
+  /** True when the person looking is a view-only reviewer: the page shows no controls. */
+  readOnly: boolean;
   totals: {
     people: number;
     activeThisWeek: number;

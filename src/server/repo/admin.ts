@@ -80,7 +80,12 @@ export async function tokensUsed30d(userId: string): Promise<number> {
   }
 }
 
-function toPerson(row: Row, viewerId: string, isAdmin: (email: string) => boolean): AdminPerson {
+function toPerson(
+  row: Row,
+  viewerId: string,
+  isAdmin: (email: string) => boolean,
+  isViewer: (email: string) => boolean,
+): AdminPerson {
   const email = String(row.google_email);
   return {
     id: row.id,
@@ -88,6 +93,7 @@ function toPerson(row: Row, viewerId: string, isAdmin: (email: string) => boolea
     role: row.role,
     email,
     isAdmin: isAdmin(email),
+    isViewer: isViewer(email),
     isYou: row.id === viewerId,
     blocked: row.blocked_at != null,
     joinedAt: iso(row.created_at),
@@ -99,7 +105,11 @@ function toPerson(row: Row, viewerId: string, isAdmin: (email: string) => boolea
 }
 
 /** Everyone who has connected Gmail, most recently active first, with their last-30-day usage. */
-export async function listPeople(viewerId: string, isAdmin: (email: string) => boolean): Promise<AdminPerson[]> {
+export async function listPeople(
+  viewerId: string,
+  isAdmin: (email: string) => boolean,
+  isViewer: (email: string) => boolean,
+): Promise<AdminPerson[]> {
   const rows = await db()`
     select p.id, p.name, p.role, p.google_email, p.blocked_at, p.created_at,
            p.last_synced_at, p.last_sync_scanned,
@@ -113,7 +123,7 @@ export async function listPeople(viewerId: string, isAdmin: (email: string) => b
     ) a on a.user_id = p.id
     where p.google_email is not null
     order by p.last_synced_at desc nulls last, p.created_at desc`;
-  return rows.map((row) => toPerson(row, viewerId, isAdmin));
+  return rows.map((row) => toPerson(row, viewerId, isAdmin, isViewer));
 }
 
 export async function countVisitors(): Promise<number> {

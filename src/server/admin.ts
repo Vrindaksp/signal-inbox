@@ -1,5 +1,5 @@
 import type { AdminOverview, AdminSettings } from "@/lib/types";
-import { adminEmails, isAdminEmail } from "./admin-access";
+import { adminEmails, isAdminEmail, isViewerEmail, viewerEmails } from "./admin-access";
 import { decrypt } from "./crypto";
 import { revokeToken } from "./google";
 import { HttpError } from "./http";
@@ -31,9 +31,16 @@ export async function requireAdmin(): Promise<UserRecord> {
   return user;
 }
 
-/** Admins always pass, so a domain rule can never lock out the people who manage it. */
+/** The signed-in person, if they may look at the admin console: an admin or a view-only reviewer. */
+export async function requireAdminViewer(): Promise<UserRecord> {
+  const user = await requireUser();
+  if (!user.canViewAdmin) throw new HttpError(403, "Only admins can open this page.", "not_admin");
+  return user;
+}
+
+/** Admins and reviewers always pass, so a domain rule can never lock out the people who manage or review it. */
 export function emailAllowed(email: string, settings: AdminSettings): boolean {
-  if (isAdminEmail(email)) return true;
+  if (isAdminEmail(email) || isViewerEmail(email)) return true;
   if (settings.allowedDomains.length === 0) return true;
   return settings.allowedDomains.includes(email.toLowerCase().split("@")[1] ?? "");
 }
@@ -71,7 +78,7 @@ export async function loadOverview(viewer: UserRecord): Promise<AdminOverview> {
     );
   }
   const [people, visitors, usage, settings, activity] = await Promise.all([
-    listPeople(viewer.id, isAdminEmail),
+    listPeople(viewer.id, isAdminEmail, isViewerEmail),
     countVisitors(),
     usageTotals30d(),
     loadSettings(),
@@ -80,6 +87,8 @@ export async function loadOverview(viewer: UserRecord): Promise<AdminOverview> {
   const now = Date.now();
   return {
     admins: adminEmails(),
+    viewers: viewerEmails(),
+    readOnly: !viewer.isAdmin,
     totals: {
       people: people.length,
       activeThisWeek: people.filter((p) => p.lastSyncedAt && now - Date.parse(p.lastSyncedAt) < WEEK_MS).length,

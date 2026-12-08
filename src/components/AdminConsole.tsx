@@ -3,6 +3,7 @@
 import {
   Activity,
   ArrowLeft,
+  Eye,
   Pause,
   Play,
   Search,
@@ -117,12 +118,14 @@ function PersonRow({
   person,
   limit,
   busy,
+  readOnly,
   onPause,
   onRemove,
 }: {
   person: AdminPerson;
   limit: number | null;
   busy: boolean;
+  readOnly: boolean;
   onPause: () => void;
   onRemove: () => void;
 }) {
@@ -139,6 +142,7 @@ function PersonRow({
           <span className="truncate">{person.name || person.email}</span>
           {person.isYou && <span className="chip chip-accent">You</span>}
           {person.isAdmin && <span className="chip chip-accent">Admin</span>}
+          {person.isViewer && <span className="chip">Viewer</span>}
           {person.blocked && <span className="chip chip-danger">Paused</span>}
         </p>
         <p className="truncate text-xs text-muted">
@@ -178,7 +182,7 @@ function PersonRow({
         )}
       </div>
       <div className="flex shrink-0 items-center gap-2">
-        {person.isYou || person.isAdmin ? (
+        {readOnly ? null : person.isYou || person.isAdmin ? (
           <span className="w-[8.5rem] text-right text-xs text-muted">Managed on the server</span>
         ) : (
           <>
@@ -353,7 +357,10 @@ export function AdminConsole() {
     if (failure.code === "not_admin" || failure.status === 403) {
       return (
         <Notice title="Admins only">
-          <p>This page is for people listed in the server&apos;s ADMIN_EMAILS who have connected that Google account.</p>
+          <p>
+            This page is for people listed in the server&apos;s ADMIN_EMAILS (or ADMIN_VIEWER_EMAILS, view only) who
+            have connected that Google account.
+          </p>
           <p className="text-muted">If that should be you, connect Gmail with your admin address and come back.</p>
         </Notice>
       );
@@ -372,7 +379,7 @@ export function AdminConsole() {
     );
   }
 
-  const { totals, people } = overview;
+  const { totals, people, readOnly } = overview;
   const q = query.trim().toLowerCase();
   const shown = q
     ? people.filter((p) => `${p.name} ${p.email} ${p.role}`.toLowerCase().includes(q))
@@ -389,6 +396,12 @@ export function AdminConsole() {
         <div className="min-w-0 flex-1 basis-56">
           <h1 className="text-3xl leading-tight font-bold tracking-tight">Admin</h1>
           <p className="text-sm text-muted">Who is using Signal Inbox, and how much.</p>
+          {readOnly && (
+            <p className="chip mt-2 inline-flex items-center gap-1.5" role="note">
+              <Eye size={13} aria-hidden />
+              View only: you can look around, but nothing here can be changed from your account.
+            </p>
+          )}
           <p className="mt-2 text-xs text-muted">
             You can see who has connected and their usage. You never see anyone&apos;s email, digests, deadlines,
             to-dos, reminders or notes.
@@ -433,6 +446,7 @@ export function AdminConsole() {
                 person={person}
                 limit={overview.settings.monthlyTokenLimit}
                 busy={busyId === person.id}
+                readOnly={readOnly}
                 onPause={() => void togglePause(person)}
                 onRemove={() => setRemoving(person)}
               />
@@ -455,6 +469,7 @@ export function AdminConsole() {
               placeholder="acme.com, acme.co.uk"
               value={domainsText}
               onChange={(e) => setDomainsText(e.target.value)}
+              readOnly={readOnly}
               aria-describedby="rule-domains-help"
               spellCheck={false}
             />
@@ -471,6 +486,7 @@ export function AdminConsole() {
               inputMode="numeric"
               value={limitText}
               onChange={(e) => setLimitText(e.target.value)}
+              readOnly={readOnly}
               aria-describedby="rule-limit-help"
             />
             <span id="rule-limit-help" className="mt-1.5 block text-xs text-muted">
@@ -483,10 +499,15 @@ export function AdminConsole() {
           <p className="min-w-0 text-xs text-muted">
             Admins: {overview.admins.length ? overview.admins.join(", ") : "none set"}. Set by ADMIN_EMAILS on the
             server.
+            {overview.viewers.length > 0 && <> View only: {overview.viewers.join(", ")}. Set by ADMIN_VIEWER_EMAILS.</>}
           </p>
-          <button type="button" className="btn btn-accent" onClick={() => void saveRules()} disabled={!dirty || saving}>
-            {saving ? "Saving…" : "Save rules"}
-          </button>
+          {readOnly ? (
+            <span className="text-xs text-muted">Only admins can change these rules.</span>
+          ) : (
+            <button type="button" className="btn btn-accent" onClick={() => void saveRules()} disabled={!dirty || saving}>
+              {saving ? "Saving…" : "Save rules"}
+            </button>
+          )}
         </div>
       </section>
 

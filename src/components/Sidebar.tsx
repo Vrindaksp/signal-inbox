@@ -36,10 +36,14 @@ export function Sidebar(props: {
         onSync={props.onSync}
         onSendDigest={props.onSendDigest}
       />
-      {props.profile.isAdmin && (
-        <Link href="/admin" className="btn w-full" title="Manage who can use Signal Inbox">
+      {props.profile.canViewAdmin && (
+        <Link
+          href="/admin"
+          className="btn w-full"
+          title={props.profile.isAdmin ? "Manage who can use Signal Inbox" : "See the admin console (view only)"}
+        >
           <ShieldCheck size={15} aria-hidden />
-          Admin console
+          {props.profile.isAdmin ? "Admin console" : "Admin console (view only)"}
         </Link>
       )}
     </aside>
