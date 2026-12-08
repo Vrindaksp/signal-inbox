@@ -23,11 +23,17 @@ override the model.
   daily, weekly or monthly view of your reminders, dated to-dos and detected deadlines. It
   does not read the rest of your Google Calendar. It has its own lavender and lime palette
   (the `.cal` scope in `src/app/globals.css`), the same in both themes.
+- **Email templates:** click Templates (or press `T`) for a gallery of 40 ready-made emails in
+  8 categories: everyday, meetings, deals and sales, formal announcements, requests and
+  approvals, people and HR, customers, and projects. Search or filter, open one, fill in the
+  blanks next to a live preview, then copy it or open it as a draft in Gmail or your mail app.
+  The wording is fixed text (no AI), nothing you type is saved or sent, and nothing is sent
+  until you press Send in your own mail app.
 - **Today's pulse:** one plain-code sentence in the banner (no AI) on how busy things are.
 - **Ask:** "what's due this week?", "who emailed me?". Answered from a snapshot of the
   dashboard only; asking never changes anything.
-- **Keyboard:** `1`-`8` open a bucket, `B` plays the briefing, `C` opens the calendar, `?`
-  opens the How it works panel (what Gemini does, what code does, what leaves your computer,
+- **Keyboard:** `1`-`8` open a bucket, `B` plays the briefing, `C` opens the calendar, `T`
+  opens the email templates, `?` opens the How it works panel (what Gemini does, what code does, what leaves your computer,
   what it can miss).
 
 Stack: Next.js 15 (App Router) · TypeScript · Tailwind CSS v4 · Gemini (`@google/genai`)
@@ -122,6 +128,7 @@ duration below that.
 | Sender rules | `src/server/repo/rules.ts`, `src/app/api/sender-rules` | "Always file this sender in X", applied by code after Gemini triages. Saving one re-runs the sync. |
 | Ask | `src/server/ask.ts` | Builds a snapshot of the dashboard and has Gemini phrase an answer using only that. Read-only. |
 | Calendar | `src/components/CalendarView.tsx`, `src/lib/calendar.ts` | Pure date logic in the timezone saved on your profile; overlapping items sit side by side. |
+| Email templates | `src/lib/templates.ts`, `src/components/TemplatesView.tsx` | The catalog is plain data: each template has a subject and body with `{{key}}` blanks and a list of fields. Two pure functions fill them (a blank left empty shows as `[Label]`, and a name used in three places counts as one blank) and `composeLinks` builds the Gmail and `mailto:` draft links. Your name and role come from your profile. To add a template, add an entry to `TEMPLATES`; every `{{key}}` must be a field or one of `name`, `role`, `signature`. |
 | Voice | `src/server/voice.ts`, `src/hooks/useSpeech*.ts` | Gemini parses a command into `ADD_TODO`, `ADD_REMINDER`, `ADD_NOTE`, `SWITCH_THEME`, `READ_BRIEFING` or `ASK`; the server executes it. Speech uses `speechSynthesis` and `SpeechRecognition` with a typed fallback. |
 | Briefing | `src/server/briefing.ts` | Composed by Gemini, with a deterministic fallback if the call fails. |
 | Digest email | `src/server/digest-email.ts` | Sent through Resend; all content is HTML-escaped. |

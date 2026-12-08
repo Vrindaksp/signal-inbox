@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarDays, CircleHelp, Sparkles, TriangleAlert } from "lucide-react";
+import { CalendarDays, CircleHelp, Mail, Sparkles, TriangleAlert } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, errorMessage } from "@/lib/api";
 import { flashElement } from "@/lib/dom";
@@ -20,6 +20,7 @@ import { NotesCard } from "./NotesCard";
 import { RemindersCard } from "./RemindersCard";
 import { SearchBar } from "./SearchBar";
 import { Sidebar } from "./Sidebar";
+import { TemplatesView } from "./TemplatesView";
 import { TodoCard } from "./TodoCard";
 import { ThemeSwitch, Toast } from "./ui";
 import { VoiceBar, type BriefingState } from "./VoiceBar";
@@ -94,6 +95,7 @@ export function Dashboard() {
   const [commandBusy, setCommandBusy] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
   const [calendarOpen, setCalendarOpen] = useState(false);
+  const [templatesOpen, setTemplatesOpen] = useState(false);
 
   // ── Coming back from Google's consent screen ─────────────────────────
   const syncAfterConnect = useRef(false);
@@ -198,6 +200,7 @@ export function Dashboard() {
     },
     onBriefing: () => void runBriefing(),
     onCalendar: () => setCalendarOpen(true),
+    onTemplates: () => setTemplatesOpen(true),
     onHelp: () => setHelpOpen(true),
   });
 
@@ -272,6 +275,15 @@ export function Dashboard() {
             </ul>
           </div>
           <div className="flex shrink-0 items-center gap-2">
+            <button
+              type="button"
+              className="btn"
+              onClick={() => setTemplatesOpen(true)}
+              title="Email templates (T)"
+            >
+              <Mail size={16} aria-hidden />
+              Templates
+            </button>
             <button
               type="button"
               className="btn btn-icon"
@@ -366,6 +378,7 @@ export function Dashboard() {
         onMoveToTodo={(id) => void dash.setItemStatus(id, "todo")}
         onToggleTodo={(id, status) => void dash.setItemStatus(id, status)}
       />
+      <TemplatesView open={templatesOpen} onClose={() => setTemplatesOpen(false)} profile={profile} notify={notify} />
       <HowItWorks open={helpOpen} onClose={() => setHelpOpen(false)} profile={profile} />
       {toast && <Toast key={toast.id} message={toast.message} tone={toast.tone} />}
     </div>

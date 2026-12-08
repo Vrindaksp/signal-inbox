@@ -9,6 +9,8 @@ interface Shortcuts {
   onBriefing: () => void;
   /** C: open the calendar. */
   onCalendar: () => void;
+  /** T: open the email templates. */
+  onTemplates: () => void;
   /** ?: open the "How it works" panel. */
   onHelp: () => void;
 }
@@ -35,6 +37,8 @@ export function useShortcuts(handlers: Shortcuts) {
         latest.current.onBriefing();
       } else if (e.key === "c" || e.key === "C") {
         latest.current.onCalendar();
+      } else if (e.key === "t" || e.key === "T") {
+        latest.current.onTemplates();
       } else if (e.key === "?") {
         e.preventDefault();
         latest.current.onHelp();

@@ -9,6 +9,7 @@ const SHORTCUTS: { keys: string; does: string }[] = [
   { keys: "1 – 8", does: "Open a bucket (Priority, My Team, HR, Unread, Newsletter, Social, Promotional, Spam)" },
   { keys: "B", does: "Play or stop the spoken briefing" },
   { keys: "C", does: "Open the calendar" },
+  { keys: "T", does: "Open the email templates" },
   { keys: "?", does: "Open this panel" },
   { keys: "Esc", does: "Close this panel or a menu" },
 ];
@@ -100,6 +101,7 @@ export function HowItWorks({ open, onClose, profile }: { open: boolean; onClose:
               items={[
                 "To Google Gemini: sender, subject, date and the preview of up to 40 emails per sync. Never full message bodies, never attachments.",
                 "Gmail access is read-only. Signal Inbox cannot send, delete or label your mail.",
+                "Email templates stay on your screen. What you type into one is not saved or sent anywhere; Gmail or your mail app only opens a draft when you click.",
                 "Saved in the database: the digests, each deadline with its quote, your to-dos, reminders and notes, and sender names with counts. The email previews are not stored.",
               ]}
             />
