@@ -170,7 +170,7 @@ function CalendarDialog({
           </div>
         </div>
 
-        <div className="mt-4 grid min-h-0 flex-1 gap-4 overflow-y-auto lg:grid-cols-[17rem_minmax(0,1fr)] lg:overflow-hidden">
+        <div className="mt-4 grid min-h-0 flex-1 auto-rows-max gap-4 overflow-y-auto lg:auto-rows-auto lg:grid-cols-[17rem_minmax(0,1fr)] lg:overflow-hidden">
           {/* Left: month picker, checklist, deadlines */}
           <div className="flex min-h-0 flex-col gap-3 lg:overflow-y-auto lg:pr-1">
             <MiniMonth
@@ -250,7 +250,7 @@ function CalendarDialog({
           </div>
 
           {/* Right: the range */}
-          <section className="inset flex min-h-[26rem] min-w-0 flex-col p-3 sm:p-4" aria-label={`Calendar, ${title}`}>
+          <section className="inset flex h-[34rem] min-h-[26rem] min-w-0 flex-col p-3 sm:p-4 lg:h-auto" aria-label={`Calendar, ${title}`}>
             <div className="mb-3 flex items-center justify-between gap-3">
               <h3 className="text-base font-bold sm:text-lg" aria-live="polite">
                 {title}
