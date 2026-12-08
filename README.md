@@ -28,7 +28,7 @@ override the model.
   dropped, and the sync tells you how many.
 - **Calendar:** click the calendar button (or press `C`) for a month picker, checklist and a
   daily, weekly or monthly view of your reminders, dated to-dos and detected deadlines. It
-  does not read the rest of your Google Calendar. It has its own lavender and lime palette
+  does not show the rest of your Google Calendar (only the daily overview reads it, below). It has its own lavender and lime palette
   (the `.cal` scope in `src/app/globals.css`), the same in both themes.
 - **Email templates:** click Templates (or press `T`) for a gallery of 40 ready-made emails in
   8 categories: everyday, meetings, deals and sales, formal announcements, requests and
@@ -42,6 +42,14 @@ override the model.
   survives copy, Gmail and Google Calendar. Everything goes in at the cursor (or over the selected
   text) and never past a box's length limit. In a template, the button writes into whichever blank
   you used last.
+- **Daily voice overview:** the first time each day someone opens the dashboard (admins too), a
+  glowing voice orb opens and speaks the day: how many priority emails and from whom, deadlines,
+  what is on the calendar in the next day and a half with times, and the open to-dos by name. It
+  shows the same facts as tiles and a transcript. `B` or the Briefing button reopens it; Escape
+  closes it and stops the voice. It can be turned off in the profile ("Daily voice overview").
+  For this, the title and time of each event on the primary Google Calendar (next 36 hours)
+  go to Gemini; never descriptions, guests, locations or links. If the calendar cannot be read
+  within 6 seconds, the overview says nothing about the schedule. "Once a day" is per browser.
 - **Welcome tour:** the first time someone opens the dashboard in a browser, a 55-second animated
   walkthrough plays (inbox sorting, deadlines with proof, week-old warnings, voice, templates and
   stickers, the calendar, privacy). It is drawn in the page rather than played from a video file,
@@ -175,7 +183,7 @@ duration below that.
 | Email templates | `src/lib/templates.ts`, `src/components/TemplatesView.tsx` | The catalog is plain data: each template has a subject and body with `{{key}}` blanks and a list of fields. Two pure functions fill them (a blank left empty shows as `[Label]`, and a name used in three places counts as one blank) and `composeLinks` builds the Gmail and `mailto:` draft links. Your name and role come from your profile. To add a template, add an entry to `TEMPLATES`; every `{{key}}` must be a field or one of `name`, `role`, `signature`. |
 | Admin | `src/server/admin.ts`, `src/server/admin-access.ts`, `src/server/repo/admin.ts`, `src/app/api/admin/**`, `src/components/AdminConsole.tsx` | Admin rights come from `ADMIN_EMAILS` (matched against the verified Google email), never from the database. A paused person gets a 403 `blocked` from every API route (`requireUser`) and cannot reconnect the same Google account with fresh cookies. The domain rule is checked when someone connects and again before every sync; admins always pass. The token allowance sums the Gemini tokens that sync used in the last 30 days (the `activity_log` table) and stops further syncs at the limit; it does not count briefings or voice commands. |
 | Voice | `src/server/voice.ts`, `src/hooks/useSpeech*.ts` | Gemini parses a command into `ADD_TODO`, `ADD_REMINDER`, `ADD_NOTE`, `SWITCH_THEME`, `READ_BRIEFING` or `ASK`; the server executes it. Speech uses `speechSynthesis` and `SpeechRecognition` with a typed fallback. |
-| Briefing | `src/server/briefing.ts` | Composed by Gemini, with a deterministic fallback if the call fails. |
+| Daily overview | `src/server/briefing.ts`, `src/lib/overview.ts`, `src/components/OverviewOrb.tsx`, `listCalendarEvents` in `src/server/google.ts` | The facts (counts, `priorityFrom`, `todoTitles`, `schedule`) are counted in code and phrased by Gemini, with a deterministic fallback if the call fails. The calendar is read alongside the dashboard; cancelled, working-location and events that mirror the app's own reminders are dropped. `schedule.state` is `events`, `clear` or `unavailable`, and `unavailable` is never spoken as a free day. `overview.ts` holds the once-a-day rule (`si-overview-day` in localStorage) and the spoken times. |
 | Digest email | `src/server/digest-email.ts` | Sent through Resend; all content is HTML-escaped. |
 | Styling | `src/app/globals.css` | A small set of "clay" tokens and component classes. The palette was sampled from a reference dashboard picture: steel-blue canvas and cards, navy sidebar and banner (the `navy` scope), a teal accent, and ten chart colours (`--cobalt` … `--steel`, `--mist`, `--lagoon`), sampled from the picture's stat tiles, icon tiles and chart bars, that colour each bucket, card, stat tile and chart bar. A card tinted with `.card-wash` takes less colour for the darker hues (`:root:not(.dark) .hue-*` in the file), and less again on Navy; the strengths were chosen so body and secondary text stay at 4.5:1 or better. Themes are CSS variables toggled by a `dark` class on `<html>` (Steel by day, Navy by night; Navy is derived from the picture's navy, not sampled). Put `hue hue-<name>` on an element and `.tile-soft`, `.tile-hue`, `.chip-hue`, `.count-hue` and `.card-wash` inside it pick the colour up. Bucket-to-hue mapping lives in `src/lib/hues.ts`. |
 | Fonts | `src/app/layout.tsx` | Nunito Sans for text and DM Sans for headings and numerals, self-hosted through `@fontsource-variable` (no network call at build or run time). They are the closest open match to the reference picture's lettering, which is not a published typeface. |

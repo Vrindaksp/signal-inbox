@@ -716,7 +716,124 @@ h3,
   animation-play-state: paused !important;
 }
 
+/*
+ * The daily overview's voice circle. Three states, set by a class on .orb: orb-idle breathes slowly,
+ * orb-loading turns a bright arc round its edge, orb-speaking pulses, sends out rings and shows a
+ * waveform. Its colours are the app's own aqua, teal, lagoon and periwinkle.
+ */
+@keyframes orb-breathe {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.045);
+  }
+}
+@keyframes orb-speak {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  35% {
+    transform: scale(1.07);
+  }
+  70% {
+    transform: scale(0.98);
+  }
+}
+@keyframes orb-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes orb-ring {
+  from {
+    opacity: 0.55;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.7);
+  }
+}
+.orb {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 10.5rem;
+  height: 10.5rem;
+}
+.orb-core {
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  background:
+    radial-gradient(circle at 33% 27%, rgba(255, 255, 255, 0.9) 0, rgba(255, 255, 255, 0) 26%),
+    radial-gradient(circle at 72% 80%, color-mix(in srgb, var(--periwinkle) 75%, transparent), transparent 58%),
+    radial-gradient(circle at 50% 50%, var(--aqua), var(--teal) 55%, var(--lagoon) 100%);
+  box-shadow:
+    inset -10px -14px 28px rgba(14, 32, 48, 0.45),
+    inset 8px 8px 18px rgba(255, 255, 255, 0.3),
+    0 0 48px color-mix(in srgb, var(--aqua) 50%, transparent),
+    0 18px 40px -14px rgba(0, 0, 0, 0.6);
+}
+.orb-idle .orb-core {
+  animation: orb-breathe 4.5s ease-in-out infinite;
+}
+.orb-speaking .orb-core {
+  animation: orb-speak 1.2s ease-in-out infinite;
+}
+/* A bright arc running round the edge while the overview is being put together */
+.orb-loading::before {
+  content: "";
+  position: absolute;
+  inset: -7px;
+  border-radius: 9999px;
+  background: conic-gradient(from 0deg, transparent 0 62%, color-mix(in srgb, var(--aqua) 90%, white) 100%);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3px));
+  animation: orb-spin 1.3s linear infinite;
+}
+.orb-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  border: 2px solid color-mix(in srgb, var(--aqua) 80%, white);
+  opacity: 0;
+}
+.orb-speaking .orb-ring {
+  animation: orb-ring 2.2s ease-out var(--d, 0s) infinite;
+}
+.orb-bars {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  height: 3.25rem;
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+.orb-speaking .orb-bars {
+  opacity: 1;
+}
+.orb-bar {
+  width: 5px;
+  height: 100%;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.92);
+  transform: scaleY(0.2);
+}
+.orb-speaking .orb-bar {
+  animation: tour-wave 0.9s ease-in-out var(--d, 0s) infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .orb-idle .orb-core,
+  .orb-speaking .orb-core,
+  .orb-loading::before,
+  .orb-speaking .orb-ring,
+  .orb-speaking .orb-bar,
   .mic-listening,
   .flash,
   .tour-fill,

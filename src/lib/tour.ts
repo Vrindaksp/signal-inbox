@@ -57,10 +57,10 @@ export const TOUR_SCENES: TourScene[] = [
   {
     id: "voice",
     label: "Voice",
-    title: "Just say it",
+    title: "Your day, out loud",
     caption:
-      "Speak or type a command: add a to-do, set a reminder, or ask what is due this week. Press B for a spoken briefing.",
-    narration: "Speak or type a command, like remind me to call Sam tomorrow at four. Press B for a spoken briefing.",
+      "Each morning a voice overview tells you who needs you, your meetings and to-dos. Speak or type commands any time.",
+    narration: "Each day, a voice tells you your meetings and to-dos. Speak a command any time.",
     seconds: 9,
     hue: "aqua",
   },
@@ -88,8 +88,8 @@ export const TOUR_SCENES: TourScene[] = [
     label: "Private by design",
     title: "Private by design",
     caption:
-      "Gmail access is read-only. Gemini sees the sender, subject, date and a short preview, never full messages or attachments.",
-    narration: "Gmail access is read only. Gemini sees only the sender, subject, date and a short preview.",
+      "Gmail access is read-only. Gemini sees the sender, subject, date and a short preview, plus event titles and times for your daily overview. Never full messages.",
+    narration: "Gmail access is read only. Gemini sees the sender, subject and a preview, plus event titles and times.",
     seconds: 8,
     hue: "moss",
   },

@@ -77,11 +77,11 @@ export function ProfileCard({ profile, onChange }: { profile: Profile; onChange:
 
       <div className="mt-4 flex items-center justify-between gap-3 border-t border-line pt-4">
         <div className="min-w-0">
-          <p className="text-sm font-medium">Spoken briefing</p>
-          <p className="text-xs text-muted">Read aloud when the dashboard opens</p>
+          <p className="text-sm font-medium">Daily voice overview</p>
+          <p className="text-xs text-muted">Opens once a day and reads out your day</p>
         </div>
         <Toggle
-          label="Speak a briefing when the dashboard opens"
+          label="Open the voice overview once a day"
           checked={profile.autoBriefing}
           onChange={(autoBriefing) => onChange({ autoBriefing })}
         />

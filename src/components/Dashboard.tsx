@@ -6,6 +6,7 @@ import { api, errorMessage } from "@/lib/api";
 import { flashElement } from "@/lib/dom";
 import { greetingFor } from "@/lib/format";
 import { hueClass, type Hue } from "@/lib/hues";
+import { dayKey, OVERVIEW_DAY_KEY, overviewDue } from "@/lib/overview";
 import { computePulse } from "@/lib/pulse";
 import type { SearchHit } from "@/lib/search";
 import { shouldAutoOpenTour, TOUR_SEEN_KEY } from "@/lib/tour";
@@ -20,6 +21,7 @@ import { DeadlinesCard } from "./DeadlinesCard";
 import { HowItWorks } from "./HowItWorks";
 import { InboxMix } from "./InboxMix";
 import { NotesCard } from "./NotesCard";
+import { OverviewOrb } from "./OverviewOrb";
 import { RemindersCard } from "./RemindersCard";
 import { SearchBar } from "./SearchBar";
 import { Sidebar } from "./Sidebar";
@@ -51,6 +53,23 @@ function GlanceTile({ count, label, hue }: { count: number; label: string; hue: 
       <span className={`mt-1 block text-xs font-semibold ${count > 0 ? "" : "text-muted"}`}>{label}</span>
     </li>
   );
+}
+
+/** The day (this browser's own) the daily overview last opened, or null if never or if storage is blocked. */
+function lastOverviewDay(): string | null {
+  try {
+    return localStorage.getItem(OVERVIEW_DAY_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function markOverviewShown() {
+  try {
+    localStorage.setItem(OVERVIEW_DAY_KEY, dayKey(new Date()));
+  } catch {
+    /* blocked: it will simply open again next time */
+  }
 }
 
 interface ToastState {
@@ -108,6 +127,11 @@ export function Dashboard() {
   const [calendarOpen, setCalendarOpen] = useState(false);
   const [templatesOpen, setTemplatesOpen] = useState(false);
   const [tourOpen, setTourOpen] = useState(false);
+  const [orbOpen, setOrbOpen] = useState(false);
+  /** The overview as words: null while it is being put together, or if that failed. */
+  const [briefingText, setBriefingText] = useState<string | null>(null);
+  /** Counts overviews started and closed, so a late answer for one the person already closed is dropped. */
+  const briefingRun = useRef(0);
 
   // ── Coming back from Google's consent screen ─────────────────────────
   const syncAfterConnect = useRef(false);
@@ -149,26 +173,45 @@ export function Dashboard() {
     }
   }, [theme]);
 
-  // ── Spoken briefing ──────────────────────────────────────────────────
+  // ── The daily overview: the voice circle, and the briefing it reads out ──
   const runBriefing = useCallback(async () => {
     if (speaking) {
       stop();
       return;
     }
+    const run = ++briefingRun.current;
+    setBriefingText(null);
+    setOrbOpen(true);
+    markOverviewShown();
     setBriefingLoading(true);
     try {
       const { text } = await api<{ text: string }>("/api/briefing");
+      if (run !== briefingRun.current) return; // closed while it was loading: stay quiet
+      setBriefingText(text);
       setReply(text);
       speak(text);
     } catch (err) {
-      notify(errorMessage(err), "error");
+      if (run === briefingRun.current) notify(errorMessage(err), "error");
     } finally {
-      setBriefingLoading(false);
+      if (run === briefingRun.current) setBriefingLoading(false);
     }
   }, [speaking, speak, stop, notify]);
 
-  // On dashboard open: the welcome tour the first time in this browser, otherwise the spoken
-  // briefing if the profile asks for it. The tour is never talked over by a briefing.
+  const closeOrb = useCallback(() => {
+    briefingRun.current += 1; // anything still loading is no longer wanted
+    stop();
+    setBriefingLoading(false);
+    setOrbOpen(false);
+  }, [stop]);
+
+  /** Say it again without asking for a new one; if there was none (it failed), ask again. */
+  const replayOverview = useCallback(() => {
+    if (briefingText) speak(briefingText);
+    else void runBriefing();
+  }, [briefingText, speak, runBriefing]);
+
+  // On dashboard open: the welcome tour the first time in this browser; otherwise the voice overview,
+  // once a day, if the profile asks for it. The tour is never talked over by a briefing.
   const loaded = data !== null;
   const autoBriefing = data?.profile.autoBriefing;
   useEffect(() => {
@@ -189,7 +232,7 @@ export function Dashboard() {
       setTourOpen(true);
       return;
     }
-    if (autoBriefing) void runBriefing();
+    if (autoBriefing && overviewDue(lastOverviewDay(), dayKey(new Date()))) void runBriefing();
   }, [loaded, autoBriefing, runBriefing]);
 
   // ── Voice and typed commands ─────────────────────────────────────────
@@ -278,7 +321,12 @@ export function Dashboard() {
   const briefingState: BriefingState = briefingLoading ? "loading" : speaking ? "speaking" : "idle";
   const today = new Intl.DateTimeFormat("en-US", { weekday: "long", month: "long", day: "numeric" }).format(new Date());
   const countOf = (id: BucketId) => data.buckets.find((b) => b.bucket === id)?.count ?? 0;
+  const bucketById = (id: BucketId) => data.buckets.find((b) => b.bucket === id);
   const pulse = computePulse(data);
+  const priorityFrom = (bucketById("priority")?.senders ?? [])
+    .slice(0, 3)
+    .map((s) => `${s.name || s.sender} ${s.count}`)
+    .join(" · ");
   const glance = {
     priority: countOf("priority"),
     unread: countOf("unread"),
@@ -458,6 +506,24 @@ export function Dashboard() {
         }}
       />
       <WelcomeTour open={tourOpen} onClose={() => setTourOpen(false)} connected={profile.googleConnected} />
+      <OverviewOrb
+        open={orbOpen}
+        onClose={closeOrb}
+        greeting={greetingFor(new Date().getHours())}
+        name={profile.name}
+        state={briefingState}
+        text={briefingText}
+        needsGesture={needsGesture}
+        onStop={stop}
+        onReplay={replayOverview}
+        facts={{
+          priority: glance.priority,
+          priorityFrom,
+          todos: glance.openTodos,
+          deadlines: glance.deadlines,
+          next: pulse.next,
+        }}
+      />
       {toast && <Toast key={toast.id} message={toast.message} tone={toast.tone} />}
     </div>
   );

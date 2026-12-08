@@ -1,3 +1,4 @@
+import type { CalendarEvent } from "@/lib/overview";
 import { appUrl, optionalEnv, requireEnv } from "./env";
 import { HttpError } from "./http";
 
@@ -242,4 +243,45 @@ export async function createCalendarEvent(
     throw new HttpError(502, `Google Calendar rejected the event${detail}.`);
   }
   return ((await res.json()) as { id: string }).id;
+}
+
+/**
+ * Events on the primary calendar that end after `from` and start before `to`, soonest first. Only the
+ * title, the times and the status are asked for: never descriptions, guests, links or locations.
+ * Gives up after six seconds, so a slow calendar cannot hold up the overview.
+ */
+export async function listCalendarEvents(accessToken: string, from: Date, to: Date, max = 15): Promise<CalendarEvent[]> {
+  const params = new URLSearchParams({
+    timeMin: from.toISOString(),
+    timeMax: to.toISOString(),
+    singleEvents: "true",
+    orderBy: "startTime",
+    maxResults: String(max),
+    fields: "items(summary,status,eventType,start,end)",
+  });
+  const res = await fetch(`${CALENDAR_API}/events?${params}`, {
+    headers: { Authorization: `Bearer ${accessToken}` },
+    cache: "no-store",
+    signal: AbortSignal.timeout(6000),
+  });
+  if (!res.ok) throw new HttpError(502, `Google Calendar could not be read (${res.status}).`);
+
+  interface Item {
+    summary?: string;
+    status?: string;
+    eventType?: string;
+    start?: { dateTime?: string; date?: string };
+    end?: { dateTime?: string; date?: string };
+  }
+  const data = (await res.json()) as { items?: Item[] };
+  const events: CalendarEvent[] = [];
+  for (const item of data.items ?? []) {
+    // Cancelled events, working-location markers and birthdays are not meetings.
+    if (item.status === "cancelled" || item.eventType === "workingLocation" || item.eventType === "birthday") continue;
+    const start = item.start?.dateTime ?? item.start?.date;
+    const end = item.end?.dateTime ?? item.end?.date;
+    if (!start || !end) continue;
+    events.push({ title: (item.summary ?? "").trim().slice(0, 80) || "Busy", start, end, allDay: Boolean(item.start?.date) });
+  }
+  return events;
 }
