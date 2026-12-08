@@ -28,6 +28,7 @@ import { Sidebar } from "./Sidebar";
 import { TemplatesView } from "./TemplatesView";
 import { TodoCard } from "./TodoCard";
 import { ThemeSwitch, Toast } from "./ui";
+import { ViewSwitch } from "./ViewSwitch";
 import { VoiceBar, type BriefingState } from "./VoiceBar";
 import { WelcomeTour } from "./WelcomeTour";
 
@@ -359,7 +360,8 @@ export function Dashboard() {
               </p>
             )}
           </div>
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="flex shrink-0 flex-wrap items-center gap-2">
+            {profile.canViewAdmin && <ViewSwitch current="employee" readOnly={!profile.isAdmin} />}
             <button
               type="button"
               className="btn"

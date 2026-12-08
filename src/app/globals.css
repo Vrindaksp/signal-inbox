@@ -482,7 +482,8 @@ h3,
     border: 1px solid color-mix(in srgb, var(--line) 60%, transparent);
     box-shadow: var(--shadow-pressed);
   }
-  .segmented button {
+  .segmented button,
+  .segmented a {
     display: inline-flex;
     align-items: center;
     gap: 0.375rem;
@@ -494,10 +495,12 @@ h3,
     cursor: pointer;
     transition: color 0.15s;
   }
-  .segmented button:hover {
+  .segmented button:hover,
+  .segmented a:hover {
     color: var(--ink);
   }
-  .segmented button[aria-checked="true"] {
+  .segmented button[aria-checked="true"],
+  .segmented a[aria-current="page"] {
     background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 72%, white), var(--accent));
     color: var(--accent-ink);
     box-shadow: var(--shadow-raised);

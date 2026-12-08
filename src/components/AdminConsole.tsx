@@ -21,6 +21,7 @@ import { formatRelative } from "@/lib/format";
 import { hueClass, type Hue } from "@/lib/hues";
 import type { ActivityEntry, ActivityKind, AdminOverview, AdminPerson } from "@/lib/types";
 import { CardHeader, EmptyHint, Toast } from "./ui";
+import { ViewSwitch } from "./ViewSwitch";
 
 const compact = new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 });
 const full = new Intl.NumberFormat("en");
@@ -354,6 +355,21 @@ export function AdminConsole() {
         </div>
       );
     }
+    if (failure.code === "needs_google") {
+      return (
+        <Notice
+          title="Connect Google to see the admin view"
+          action={
+            <a href="/api/auth/google" className="btn btn-accent">
+              Connect Gmail &amp; Calendar
+            </a>
+          }
+        >
+          <p>The admin view is open to everyone who has connected a Google account. You haven&apos;t yet in this browser.</p>
+          <p className="text-muted">Gmail access is read-only. You come straight back to your dashboard afterwards.</p>
+        </Notice>
+      );
+    }
     if (failure.code === "not_admin" || failure.status === 403) {
       return (
         <Notice title="Admins only">
@@ -408,10 +424,7 @@ export function AdminConsole() {
             to-dos, reminders or notes.
           </p>
         </div>
-        <Link href="/" className="btn shrink-0">
-          <ArrowLeft size={15} aria-hidden />
-          Inbox
-        </Link>
+        <ViewSwitch current="admin" readOnly={readOnly} />
         <ul className="grid w-full grid-cols-2 gap-2.5 sm:grid-cols-4" aria-label="Organisation at a glance">
           <Tile value={String(totals.people)} label={totals.people === 1 ? "person" : "people"} hue="teal" />
           <Tile value={String(totals.activeThisWeek)} label="active this week" hue="mist" />

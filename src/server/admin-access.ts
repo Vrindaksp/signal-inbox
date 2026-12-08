@@ -41,7 +41,7 @@ export function isListedViewerEmail(email: string | null | undefined): boolean {
 }
 
 export function isViewerEmail(email: string | null | undefined): boolean {
-  return Boolean(email) && (everyoneCanView() || isListedViewerEmail(email));
+  return Boolean(email) && !isAdminEmail(email) && (everyoneCanView() || isListedViewerEmail(email));
 }
 
 /** "vic@acme.com" → "v•••@acme.com", so reviewers see the shape of the data but not addresses. */

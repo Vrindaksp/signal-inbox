@@ -4,7 +4,6 @@ import {
   everyoneCanView,
   isAdminEmail,
   isListedViewerEmail,
-  isViewerEmail,
   maskEmail,
   viewerEmails,
 } from "./admin-access";
@@ -43,6 +42,10 @@ export async function requireAdmin(): Promise<UserRecord> {
 export async function requireAdminViewer(): Promise<UserRecord> {
   const user = await requireUser();
   if (!user.canViewAdmin) throw new HttpError(403, "Only admins can open this page.", "not_admin");
+  // Access is tied to a Google account Google has verified, so a browser that never connected sees nothing.
+  if (!user.googleEmail) {
+    throw new HttpError(403, "Connect your Google account first, then come back to see the admin view.", "needs_google");
+  }
   return user;
 }
 
@@ -89,7 +92,8 @@ export async function loadOverview(viewer: UserRecord): Promise<AdminOverview> {
     );
   }
   const [people, visitors, usage, settings, activity] = await Promise.all([
-    listPeople(viewer.id, isAdminEmail, isViewerEmail),
+    // The Viewer tag marks people named on the list; with "*" it would be on everyone and say nothing.
+    listPeople(viewer.id, isAdminEmail, isListedViewerEmail),
     countVisitors(),
     usageTotals30d(),
     loadSettings(),
